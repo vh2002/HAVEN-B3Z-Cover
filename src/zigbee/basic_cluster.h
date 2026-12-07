@@ -9,7 +9,11 @@ typedef struct {
     uint8_t              deviceEnable;
     char                 manuName[32];
     char                 modelId[32];
+    #ifdef HAVEN_B3Z_DIAG
+    hal_zigbee_attribute attr_infos[16];
+#else
     hal_zigbee_attribute attr_infos[14];
+#endif
 } zigbee_basic_cluster;
 
 void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
