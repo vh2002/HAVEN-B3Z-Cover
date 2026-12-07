@@ -3,6 +3,12 @@
  * JEDEC capacity and a valid vendor/type. No raw bytes are exported.
  * This is not a guarantee of flash layout or sector retention during OTA.
  */
+#ifdef HAL_TELINK
+#pragma pack(push, 1)
+#include "tl_common.h"
+#pragma pack(pop)
+#include "telink_size_t_hack.h"
+#endif
 #include "tuya_gpio_probe.c"
 
 #define HAVEN_FACTORY_ADDR UINT32_C(0x000F8000)
@@ -56,9 +62,6 @@ enum haven_probe_status haven_gpio_probe(haven_read_mid_fn read_mid,
 }
 
 #ifdef HAL_TELINK
-#pragma pack(push, 1)
-#include "tl_common.h"
-#pragma pack(pop)
 static uint32_t telink_mid(void) { return flash_read_raw_mid(); }
 static void telink_read(uint32_t addr, uint32_t len, uint8_t *dst) {
     flash_read_page(addr, len, dst);
