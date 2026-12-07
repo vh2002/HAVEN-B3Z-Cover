@@ -50,7 +50,7 @@ int real_main(startup_state_e state) {
 
 #ifdef HAVEN_B3Z_DIAG
     /* Capture before Zigbee stack/application NVM initialization.
-       Platform initialization and any required OTA relocation precede this. */
+     * Platform initialization and any required OTA relocation precede this. */
     if (!isRetention) {
         haven_diag_collect();
     }
