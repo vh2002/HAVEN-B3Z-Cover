@@ -1,0 +1,36 @@
+name: HAVEN diagnostic compile check
+on:
+  push:
+    branches: [b3z-diagnostic]
+    paths:
+      - 'src/**'
+      - 'experiments/**'
+      - 'tests/test_haven_gpio_probe.py'
+      - '.github/workflows/haven-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated host tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -DTUYA_GPIO_SELFTEST experiments/tuya_gpio_probe.c -o /tmp/parser
+          /tmp/parser
+          cc -std=c99 -Wall -Wextra -Werror -DHAVEN_PROBE_SELFTEST experiments/tuya_gpio_probe_telink.c -o /tmp/probe
+          /tmp/probe
+      - name: Install pinned upstream Telink tools
+        run: |
+          make -C src/telink tools/sdk
+          make -C src/telink tools/toolchain
+      - name: Compile experimental target (no OTA packaging)
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 DEBUG=0 DEVICE_TYPE=router 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-DIAG;' IMAGE_TYPE=48000 FILE_VERSION=131
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - name: Discard firmware build output
+        if: always()
+        run: rm -rf build/telink
