@@ -36,3 +36,16 @@ cc -std=c99 -Wall -Wextra -Werror -DTUYA_GPIO_SELFTEST experiments/tuya_gpio_pro
 ```
 
 The host self-test was compiled and executed successfully on a copy of the source, whose Git blob hash matched the committed file. This is not a Telink target build. Next gate: verify B3Z flash geometry and candidate-sector retention before introducing any target flash access. Keep the device entry disabled.
+
+## Capacity-guarded probe and compile-only integration
+
+Telink Zigbee SDK V3.7.2.0 `platform/chip_8258/flash.h` and `flash.c` provide `flash_read_raw_mid()` (JEDEC ID) and `flash_read_page()`. The capacity byte 0x14 denotes 1 MiB. `experiments/tuya_gpio_probe_telink.c` only reads 0xF8000–0xF8FFF for this capacity. It returns an allowlisted snapshot; no raw flash data is published. Host tests passed in [run 47942729734](https://github.com/vh2002/HAVEN-B3Z-Cover/actions/runs/47942729734), including both new pytest cases (234 tests total).
+
+Opt-in `HAVEN_B3Z_DIAG=1` Telink build:
+- Forces pin-free configuration, ignoring stored GPIO configuration.
+- Disables writable Basic attributes and skips application NVM migration and device type change on startup.
+- Adds read-only Basic attributes on endpoint 1: 0xFF10 (flash bytes, uint32), 0xFF11 (status, uint8), 0xFF12 (38-character hex string, two characters per field; -- means missing; order in parser enum).
+- Status 0=record candidate, 1=unsupported flash, 2=not found, 3=ambiguous, 4=bad input.
+- The upstream SDK still initializes GPIO hardware, uses NVM and may modify flash. The upstream OTA relocation logic remains active. Safe relay electrical state and factory-sector retention have NOT been established.
+- The compile-only workflow installs the existing pinned SDK/toolchain, checks host tests, builds the target without OTA packaging and discards generated output. No diagnostic OTA file is authorized; build:no remains.
+- The source integration and target build have not yet been validated. Some intermediate commits failed formatting checks. The host test success does not imply target success.
