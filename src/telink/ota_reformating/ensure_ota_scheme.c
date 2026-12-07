@@ -109,6 +109,21 @@ void _attribute_ram_code_sec_ ensure_correct_ota_scheme(void) {
         SYSTEM_RESET(); // Invalid firmware size, reset
     }
 
+#ifdef HAVEN_B3Z_DIAG
+    /* Reject overlapping source/destination before any erase or write.
+     * This deliberately resets instead of attempting a destructive migration.
+     * An unsupported stock layout can therefore still require wired recovery.
+     */
+    u32 rounded_size = (firmware_size + 4095u) & ~4095u;
+    if (copy_to_addr != BIG_OTA_FLASH_ADDR ||
+        current_addr >= copy_to_addr ||
+        rounded_size > copy_to_addr - current_addr ||
+        rounded_size > MAX_FIRMWARE_SIZE) {
+        SYSTEM_RESET();
+        return;
+    }
+#endif
+
     ram_code_flash_write_status(FLASH_TYPE_8BIT_STATUS,
                                 0); // Disable write protection
 
