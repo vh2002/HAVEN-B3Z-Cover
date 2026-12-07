@@ -768,3 +768,42 @@ def test_cover_manual_mode_goto_position_ignored(cover_device: Device):
     assert d.zcl_cover_get_moving(endpoint) == ZCL_WINDOW_COVERING_MOVING_STOPPED
     assert d.zcl_cover_get_position(endpoint) == 50
 
+def test_haven_stop_cancels_pending_reverse(cover_device: Device):
+    d = cover_device
+    d.zcl_cover_open(1)
+    d.step_time(MINIMUM_SWITCH_TIME_MS)
+    d.zcl_cover_close(1)
+    assert not d.get_gpio("A0", refresh=True)
+    assert not d.get_gpio("A1", refresh=True)
+    d.zcl_cover_stop(1)
+    d.step_time(MINIMUM_SWITCH_TIME_MS * 3)
+    assert not d.get_gpio("A0", refresh=True)
+    assert not d.get_gpio("A1", refresh=True)
+
+
+def test_haven_reversal_gpio_event_interlock(cover_device: Device):
+    d = cover_device
+    d.clear_events()
+    states = {0: False, 1: False}
+    for cmd in (d.zcl_cover_open, d.zcl_cover_close, d.zcl_cover_open,
+                d.zcl_cover_close, d.zcl_cover_stop):
+        cmd(1)
+        d.step_time(MINIMUM_SWITCH_TIME_MS * 2)
+    for event in d._events:
+        if event.kind == "gpio":
+            pin = int(event.payload["pin"])
+            if pin in states:
+                states[pin] = bool(int(event.payload["value"]))
+                assert not all(states.values()), "Both direction GPIOs active"
+    assert not d.get_gpio("A0", refresh=True)
+    assert not d.get_gpio("A1", refresh=True)
+
+
+def test_haven_stop_overrides_early_reversal(cover_device: Device):
+    d = cover_device
+    d.zcl_cover_close(1)
+    d.zcl_cover_open(1)
+    d.zcl_cover_stop(1)
+    d.step_time(MINIMUM_SWITCH_TIME_MS * 4)
+    assert not d.get_gpio("A0", refresh=True)
+    assert not d.get_gpio("A1", refresh=True)
