@@ -129,9 +129,9 @@ void _attribute_ram_code_sec_ ensure_correct_ota_scheme(void) {
      * This deliberately resets instead of attempting a destructive migration.
      * An unsupported stock layout can therefore still require wired recovery.
      */
-    u32 mid = ram_code_flash_read_mid();
-    u32 vendor = mid & 0xffu;
-    u32 type = (mid >> 8) & 0xffu;
+    u32 mid      = ram_code_flash_read_mid();
+    u32 vendor   = mid & 0xffu;
+    u32 type     = (mid >> 8) & 0xffu;
     u32 capacity = (mid >> 16) & 0xffu;
     if (vendor == 0 || vendor == 255 || type == 0 || type == 255 ||
         capacity != 0x14 || firmware_size < 32) {
