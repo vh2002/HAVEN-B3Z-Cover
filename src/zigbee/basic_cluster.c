@@ -11,6 +11,12 @@
 #include "hal/nvm.h"
 #include "hal/tasks.h"
 #include <stddef.h>
+#ifdef HAVEN_B3Z_DIAG
+#include "telink/haven_diag.h"
+#define HAVEN_BASIC_ATTR_FLAG ATTR_READONLY
+#else
+#define HAVEN_BASIC_ATTR_FLAG ATTR_WRITABLE
+#endif
 
 #ifdef HAL_SILABS
 #include "silabs_config.h"
@@ -32,6 +38,10 @@ void basic_cluster_store_attrs_to_nv();
 void basic_cluster_load_attrs_from_nv();
 
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
+#ifdef HAVEN_B3Z_DIAG
+    (void)attribute_id;
+    return;
+#endif
     basic_cluster_store_attrs_to_nv();
     if (attribute_id == ZCL_ATTR_BASIC_DEVICE_CONFIG) {
         device_config_str.data[device_config_str.size] =
@@ -75,7 +85,7 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
     SETUP_ATTR(6, ZCL_ATTR_BASIC_POWER_SOURCE, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY,
                powerSource);
     SETUP_ATTR(7, ZCL_ATTR_BASIC_DEV_ENABLED, ZCL_DATA_TYPE_BOOLEAN,
-               ATTR_WRITABLE, cluster->deviceEnable);
+               HAVEN_BASIC_ATTR_FLAG, cluster->deviceEnable);
     SETUP_ATTR(8, ZCL_ATTR_BASIC_SW_BUILD_ID, ZCL_DATA_TYPE_CHAR_STR,
                ATTR_READONLY, swBuildId);
     SETUP_ATTR(9, ZCL_ATTR_BASIC_DATE_CODE, ZCL_DATA_TYPE_CHAR_STR, ATTR_READONLY,
@@ -83,17 +93,32 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
     SETUP_ATTR(10, ZCL_ATTR_GLOBAL_CLUSTER_REVISION, ZCL_DATA_TYPE_UINT16,
                ATTR_READONLY, cluster_revision);
     SETUP_ATTR(11, ZCL_ATTR_BASIC_DEVICE_CONFIG, ZCL_DATA_TYPE_LONG_CHAR_STR,
-               ATTR_WRITABLE, device_config_str);
+               HAVEN_BASIC_ATTR_FLAG, device_config_str);
     SETUP_ATTR(12, ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT, ZCL_DATA_TYPE_UINT8,
-               ATTR_WRITABLE, g_multi_press_reset_count);
+               HAVEN_BASIC_ATTR_FLAG, g_multi_press_reset_count);
+#ifdef HAVEN_B3Z_DIAG
+    haven_diag_collect();
+    SETUP_ATTR(13, 0xff10, ZCL_DATA_TYPE_UINT32, ATTR_READONLY,
+               haven_diag_flash_size);
+    SETUP_ATTR(14, 0xff11, ZCL_DATA_TYPE_UINT8, ATTR_READONLY,
+               haven_diag_status);
+    SETUP_ATTR(15, 0xff12, ZCL_DATA_TYPE_CHAR_STR, ATTR_READONLY,
+               haven_diag_values);
+#else
     if (network_indicator.has_dedicated_led) {
         SETUP_ATTR(13, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
+#endif
+
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
+#ifdef HAVEN_B3Z_DIAG
+        16;
+#else
         network_indicator.has_dedicated_led ? 14 : 13;
+#endif
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;
