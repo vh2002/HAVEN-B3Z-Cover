@@ -143,6 +143,12 @@ TELINK_SOURCES := \
 	custom_zcl/zcl_window_covering_custom.c \
 	patch_sdk/drv_nv.c
 
+# Experimental compile-only diagnostic. No production board enables it.
+ifeq ($(HAVEN_B3Z_DIAG),1)
+    DEVICE_DEFS += -DHAVEN_B3Z_DIAG=1
+    TELINK_SOURCES += haven_diag.c
+endif
+
 # Common source files (shared with Silicon Labs build)
 COMMON_SOURCES := \
 	$(SRC_DIR)/app.c \
@@ -240,6 +246,9 @@ endif
 
 # Make an ota file
 ota: $(BIN_FILE)
+ifeq ($(HAVEN_B3Z_DIAG),1)
+	@echo "HAVEN B3Z diagnostic OTA packaging is disabled pending review"; exit 1
+else
 	@if [ -z "$(OTA_MANUFACTURER_ID)" ] || [ "$(OTA_MANUFACTURER_ID)" = "null" ] || \
       [ -z "$(OTA_IMAGE_TYPE)" ]      || [ "$(OTA_IMAGE_TYPE)" = "null" ]; then \
         echo "Skipping OTA file generation: missing arguments"; \
@@ -255,6 +264,8 @@ ota: $(BIN_FILE)
 	      $(BIN_FILE) $(OTA_FILE); \
 	    echo ''; \
 	fi
+
+endif
 
 # Flash binary to device
 flash: $(BIN_FILE)
