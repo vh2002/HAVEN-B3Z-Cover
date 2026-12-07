@@ -1,0 +1,39 @@
+// HAVEN diagnostic firmware only. Never matches stock TS0002 devices.
+// Read-only state/get properties. No set handlers, relay controls, or OTA override.
+import {numeric, text, enumLookup} from "zigbee-herdsman-converters/lib/modernExtend";
+
+export default {
+    fingerprint: [{modelID: "HAVEN-B3Z-DIAG", manufacturerName: "aaifmpuq"}],
+    model: "HAVEN-B3Z-DIAG",
+    vendor: "HAVEN",
+    description: "Experimental B3Z hardware diagnostic (no motor control)",
+    extend: [
+        numeric({
+            name: "flash_size",
+            cluster: "genBasic",
+            attribute: {ID: 0xff10, type: 0x23},
+            access: "STATE_GET",
+            unit: "B",
+            entityCategory: "diagnostic",
+            description: "Detected flash capacity in bytes",
+        }),
+        enumLookup({
+            name: "factory_config_status",
+            cluster: "genBasic",
+            attribute: {ID: 0xff11, type: 0x20},
+            access: "STATE_GET",
+            lookup: {crc_valid_candidate: 0, unsupported_flash: 1, not_found: 2,
+                ambiguous: 3, invalid_record: 4, not_initialized: 255},
+            entityCategory: "diagnostic",
+            description: "Factory configuration probe result; not verified pin mapping",
+        }),
+        text({
+            name: "gpio_snapshot",
+            cluster: "genBasic",
+            attribute: {ID: 0xff12, type: 0x42},
+            access: "STATE_GET",
+            entityCategory: "diagnostic",
+            description: "Allowlisted hexadecimal GPIO metadata, -- denotes absent fields",
+        }),
+    ],
+};
