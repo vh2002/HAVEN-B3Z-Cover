@@ -49,3 +49,13 @@ Opt-in `HAVEN_B3Z_DIAG=1` Telink build:
 - The upstream SDK still initializes GPIO hardware, uses NVM and may modify flash. The upstream OTA relocation logic remains active. Safe relay electrical state and factory-sector retention have NOT been established.
 - The compile-only workflow installs the existing pinned SDK/toolchain, checks host tests, builds the target without OTA packaging and discards generated output. No diagnostic OTA file is authorized; build:no remains.
 - The source integration and target build have not yet been validated. Some intermediate commits failed formatting checks. The host test success does not imply target success.
+
+## 2026-12-08: verified stock payload match and factory record integrity
+
+The 315,924-byte payload of Koenkk/zigbee-OTA `oem_tl8258_zg_breaker_OTA_1.0.10.bin` (Git blob 98637482f2dd26ccde17b764279df5b73e9e8d59, file offset 62) matches **every byte** of `bin/_factory/telink/MODULE_GIRIER_TS0002.bin` (Git blob 8a88a798956d4f62a6dc913c54319c6c346fbd11) starting at 0x8000. The reference dump is 1 MiB and has valid KNLT markers at 0x0000 (size 27,148) and 0x8000 (size 315,924). This establishes the older firmware family's bootloader layout in that reference, NOT the installed B3Z version 130 or its pin mapping.
+
+Both the Girier TS0002 and AVATTO TS0003 reference records at 0xF8000 have a little-endian 0xDEADBEEF magic, uint32 CRC32 (standard IEEE), uint16 record length, and the ASCII record starting at 0xF800A. Verified lengths/checksums: 342/0x72809FC1 and 346/0xAE04EE17 respectively. The diagnostic now requires this envelope and CRC before returning a candidate. CRC does not authenticate device identity. Unknown layouts return no usable mapping.
+
+The offline helper `helper_scripts/decode_haven_diag.py` decodes the three Basic attributes into a limited field list, without generating a relay configuration. The latest GPIO assignments still require actual B3Z evidence and electrical validation. No connected-motor test is approved.
+
+Previous compile/OTA validation passed in run 47944808942; 237 host simulation tests passed in run 47944889887, with formatting checks still failing. These results precede the new strict factory parser. OTA packaging uses a temporary custom image type only; production device entry remains disabled. The small-slot migration guard rejects overlap, but unsupported layout can lead to boot loops and no OTA recovery.
