@@ -195,6 +195,8 @@ static bool cover_is_manual_mode(const zigbee_cover_cluster *cluster) {
  * without any safety timing checks. Should only be called by cover_dispatch_action()
  * or timer callbacks that already know the timing constraints are satisfied.
  */
+void cover_defer_action(zigbee_cover_cluster *cluster, cover_action_t action, uint32_t delay);
+
 void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) {
     // COVER_ACTION_NONE is invalid here.
     if (action == COVER_ACTION_NONE) {
@@ -202,7 +204,8 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
     }
 
     // If we're already at the target position, there's no need to move or update attributes.
-    if (action == cluster->motor_position) {
+    if (action == cluster->motor_position &&
+        cluster->moving == ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED) {
         return;
     }
 
@@ -216,6 +219,11 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
     if (cluster->moving != ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED) {
         cover_cancel_movement_tasks(cluster);
         cover_update_position(cluster);
+    }
+
+    // A target equal to the refreshed position means stop, not reverse.
+    if (action == cluster->motor_position) {
+        action = COVER_ACTION_STOP;
     }
 
     // Handle the stop case
@@ -234,12 +242,19 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
     uint8_t direction = (action > cluster->motor_position)
         ? ZCL_ATTR_WINDOW_COVERING_MOVING_OPENING
         : ZCL_ATTR_WINDOW_COVERING_MOVING_CLOSING;
+    // Re-check after refreshing position: never reverse in the low-level path.
+    if (cluster->moving != ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED &&
+        direction != cluster->moving) {
+        cover_execute_action(cluster, COVER_ACTION_STOP);
+        cover_defer_action(cluster, action, RELAY_MIN_SWITCH_TIME_MS);
+        return;
+    }
     if (direction != cluster->moving) {
         relay_t *open_relay  = cluster->motor_reversal ? cluster->close_relay : cluster->open_relay;
         relay_t *close_relay = cluster->motor_reversal ? cluster->open_relay : cluster->close_relay;
         if (direction == ZCL_ATTR_WINDOW_COVERING_MOVING_OPENING) {
-            relay_on(open_relay);
             relay_off(close_relay);
+            relay_on(open_relay);
         } else if (direction == ZCL_ATTR_WINDOW_COVERING_MOVING_CLOSING) {
             relay_off(open_relay);
             relay_on(close_relay);
@@ -338,6 +353,10 @@ void cover_dispatch_action(zigbee_cover_cluster *cluster, cover_action_t action)
             return;
         }
 
+        // STOP supersedes any queued motion, even when the motor is running.
+        hal_tasks_unschedule(&cluster->delay_task);
+        cluster->pending_action = COVER_ACTION_NONE;
+
         // If within the minimum switch time, delay the stop. Otherwise, stop immediately.
         if (elapsed < RELAY_MIN_SWITCH_TIME_MS) {
             cover_defer_action(cluster, COVER_ACTION_STOP, RELAY_MIN_SWITCH_TIME_MS - elapsed);
@@ -345,6 +364,11 @@ void cover_dispatch_action(zigbee_cover_cluster *cluster, cover_action_t action)
             cover_execute_action(cluster, COVER_ACTION_STOP);
         }
     } else {
+        cover_update_position(cluster);
+        if (action == cluster->motor_position) {
+            cover_dispatch_action(cluster, COVER_ACTION_STOP);
+            return;
+        }
         uint8_t direction = action > cluster->motor_position
             ? ZCL_ATTR_WINDOW_COVERING_MOVING_OPENING
             : ZCL_ATTR_WINDOW_COVERING_MOVING_CLOSING;
