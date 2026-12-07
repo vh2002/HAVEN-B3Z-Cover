@@ -48,7 +48,7 @@ enum haven_probe_status haven_gpio_probe(haven_read_mid_fn read_mid,
     static uint8_t scratch[TUYA_SECTOR_SIZE];
     for (uint32_t offset = 0; offset < TUYA_SECTOR_SIZE; offset += 256)
         read_data(HAVEN_FACTORY_ADDR + offset, 256, scratch + offset);
-    enum tuya_status st = tuya_parse_gpio_sector(scratch, sizeof(scratch), &report->gpio);
+    enum tuya_status st = tuya_parse_factory_record(scratch, sizeof(scratch), &report->gpio);
     memset(scratch, 0, sizeof(scratch));
     switch (st) {
         case TUYA_OK: report->status = HAVEN_PROBE_OK; break;
@@ -94,13 +94,18 @@ int main(void) {
     mock_mid_value = UINT32_C(0x1460c8);
     memset(fake_sector, 0xff, sizeof(fake_sector));
     const char *f = "{ch_num:2,rl1_pin:12,rl2_pin:11,i_bt1:5,i_bt2:4,}";
-    memcpy(fake_sector + 10, f, strlen(f));
+    tuya_make_fixture(fake_sector, f);
     assert(haven_gpio_probe(mock_mid, mock_read, &r) == HAVEN_PROBE_OK);
     assert(r.flash_size == 1048576 && read_count == 16);
     assert(r.gpio.value[RL1_PIN] == 12 && r.gpio.value[RL2_PIN] == 11);
     read_count = 0;
     memset(fake_sector, 0xff, sizeof(fake_sector));
     assert(haven_gpio_probe(mock_mid, mock_read, &r) == HAVEN_PROBE_NOT_FOUND);
+    assert(r.gpio.value[RL1_PIN] == -1 && read_count == 16);
+    read_count = 0;
+    tuya_make_fixture(fake_sector, f);
+    fake_sector[20] ^= 1;
+    assert(haven_gpio_probe(mock_mid, mock_read, &r) == HAVEN_PROBE_BAD_INPUT);
     assert(r.gpio.value[RL1_PIN] == -1 && read_count == 16);
     puts("HAVEN guarded probe self-tests passed");
     return 0;
