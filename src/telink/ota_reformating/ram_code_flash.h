@@ -20,6 +20,8 @@ void _attribute_ram_code_sec_ ram_code_flash_write_page(unsigned long addr,
                                                         unsigned long len,
                                                         unsigned char *buf);
 
+unsigned int _attribute_ram_code_sec_ ram_code_flash_read_mid(void);
+
 void _attribute_ram_code_sec_ ram_code_flash_erase_sector(unsigned long addr);
 void _attribute_ram_code_sec_
 ram_code_flash_write_status(flash_status_typedef_e type, unsigned short data);
