@@ -73,6 +73,21 @@ jobs:
           assert struct.unpack_from("<I", payload, len(payload)-4)[0] == (binascii.crc32(payload[:-4]) ^ 0xffffffff)
           print("OTA container and Telink CRC validated; not a stock conversion image.")
           PY
+      - name: Verify stock conversion envelope (temporary, not published)
+        run: |
+          /tmp/haven-ota-venv/bin/python src/telink/make_ota.py create-ota --manufacturer-id 4417 --image-type 54179 --file-version 0xFFFFFFFF build/telink/bin/tlc_switch.bin /tmp/haven-stock-envelope.ota
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          normal = Path("/tmp/haven-test.ota").read_bytes()
+          stock = Path("/tmp/haven-stock-envelope.ota").read_bytes()
+          header = struct.unpack_from("<I5HIH32sI", stock)
+          assert header[:8] == (0x0BEEF11E, 0x100, 56, 0, 4417, 54179, 0xFFFFFFFF, 2)
+          assert header[-1] == len(stock)
+          assert stock[56:] == normal[56:], "Conversion envelope must not change target payload"
+          assert len(stock) == len(normal)
+          print("Stock conversion envelope verified; image discarded, no OTA artifact or index.")
+          PY
       - name: Discard firmware build output
         if: always()
-        run: rm -rf build/telink /tmp/haven-test.ota /tmp/haven-ota-venv
+        run: rm -rf build/telink /tmp/haven-test.ota /tmp/haven-stock-envelope.ota /tmp/haven-ota-venv
