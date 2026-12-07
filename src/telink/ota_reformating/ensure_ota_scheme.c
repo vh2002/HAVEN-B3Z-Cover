@@ -76,6 +76,14 @@ void _attribute_ram_code_sec_ move_flash_data(u32 from, u32 to, u32 size) {
         }
 
         ram_code_flash_read_page(from + i, 256, buf);
+#ifdef HAVEN_B3Z_DIAG
+        // Publish the destination boot marker only after every page verifies.
+        if (i == 0) {
+            for (unsigned j = 0; j < 4; j++) {
+                buf[FLASH_TLNK_FLAG_OFFSET + j] = 0xff;
+            }
+        }
+#endif
 
         ram_code_flash_write_page(to + i, 256, buf);
 
@@ -84,6 +92,13 @@ void _attribute_ram_code_sec_ move_flash_data(u32 from, u32 to, u32 size) {
             SYSTEM_RESET(); // Verification failed, reset
         }
     }
+#ifdef HAVEN_B3Z_DIAG
+    u32 marker = TL_START_UP_FLAG_WHOLE;
+    ram_code_flash_write_page(to + FLASH_TLNK_FLAG_OFFSET, 4, (u8 *)&marker);
+    if (!is_valid_image_at_address(to)) {
+        SYSTEM_RESET();
+    }
+#endif
 }
 
 void _attribute_ram_code_sec_ ensure_correct_ota_scheme(void) {
@@ -114,6 +129,15 @@ void _attribute_ram_code_sec_ ensure_correct_ota_scheme(void) {
      * This deliberately resets instead of attempting a destructive migration.
      * An unsupported stock layout can therefore still require wired recovery.
      */
+    u32 mid = ram_code_flash_read_mid();
+    u32 vendor = mid & 0xffu;
+    u32 type = (mid >> 8) & 0xffu;
+    u32 capacity = (mid >> 16) & 0xffu;
+    if (vendor == 0 || vendor == 255 || type == 0 || type == 255 ||
+        capacity != 0x14 || firmware_size < 32) {
+        SYSTEM_RESET();
+        return;
+    }
     u32 rounded_size = (firmware_size + 4095u) & ~4095u;
     if (copy_to_addr != BIG_OTA_FLASH_ADDR ||
         current_addr >= copy_to_addr ||
