@@ -1,5 +1,8 @@
 #include "ota_reformating/ensure_ota_scheme.h"
 #include "stdint.h"
+#ifdef HAVEN_B3Z_DIAG
+#include "haven_diag.h"
+#endif
 
 #pragma pack(push, 1)
 #include "tl_common.h"
@@ -45,6 +48,13 @@ _attribute_ram_code_sec_ int main(void) {
 int real_main(startup_state_e state) {
     uint8_t isRetention = (state == SYSTEM_DEEP_RETENTION) ? 1 : 0;
 
+#ifdef HAVEN_B3Z_DIAG
+    /* Capture before Zigbee stack/application NVM initialization.
+       Platform initialization and any required OTA relocation precede this. */
+    if (!isRetention) {
+        haven_diag_collect();
+    }
+#endif
     os_init(isRetention);
 
     irq_enable();
