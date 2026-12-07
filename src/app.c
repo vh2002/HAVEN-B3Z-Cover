@@ -44,13 +44,17 @@ void process_device_type_change() {
 }
 
 void app_init(void) {
+#ifndef HAVEN_B3Z_DIAG
     handle_version_changes();
+#endif
     parse_config(); // Does most of the setup, including all callbacks
                     // registration
     hal_zigbee_init_ota();
     init_global_attr_write_callback();
 
+#ifndef HAVEN_B3Z_DIAG
     process_device_type_change();
+#endif
 }
 
 static bool boot_announce_sent = false;
