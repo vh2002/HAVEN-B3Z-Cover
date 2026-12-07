@@ -101,6 +101,61 @@ enum tuya_status tuya_parse_gpio_sector(const uint8_t *sector, size_t n,
     return matches ? TUYA_OK : TUYA_NOT_FOUND;
 }
 
+/* Verified stock factory record format: LE magic, CRC32, uint16 length,
+ * followed by the unquoted Tuya configuration object.
+ * CRC is integrity checking only, not hardware identity authentication.
+ */
+static uint32_t tuya_read_le32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static uint32_t tuya_crc32(const uint8_t *p, size_t n) {
+    uint32_t crc = UINT32_C(0xffffffff);
+    for (size_t i = 0; i < n; i++) {
+        crc ^= p[i];
+        for (unsigned bit = 0; bit < 8; bit++)
+            crc = (crc >> 1) ^ ((crc & 1) ? UINT32_C(0xedb88320) : 0);
+    }
+    return crc ^ UINT32_C(0xffffffff);
+}
+
+enum tuya_status tuya_parse_factory_record(const uint8_t *sector, size_t n,
+                                            struct tuya_gpio_result *out) {
+    if (!sector || !out || n != TUYA_SECTOR_SIZE) return TUYA_BAD_INPUT;
+    memset(out, 0, sizeof(*out));
+    for (int i = 0; i < TUYA_FIELD_COUNT; i++) out->value[i] = -1;
+    if (tuya_read_le32(sector) != UINT32_C(0xdeadbeef)) return TUYA_NOT_FOUND;
+    size_t len = (size_t)sector[8] | ((size_t)sector[9] << 8);
+    if (len < 2 || len > n - 10) return TUYA_BAD_INPUT;
+    const uint8_t *record = sector + 10;
+    if (record[0] != '{' || record[len-1] != '}' ||
+        tuya_crc32(record, len) != tuya_read_le32(sector+4))
+        return TUYA_BAD_INPUT;
+    for (size_t i = 1; i < len-1; i++) {
+        if (record[i] < 32 || record[i] > 126 ||
+            record[i] == '{' || record[i] == '}')
+            return TUYA_BAD_INPUT;
+    }
+    struct tuya_gpio_result candidate;
+    if (!parse_object(record+1, len-2, &candidate)) return TUYA_NOT_FOUND;
+    candidate.offset = 10;
+    *out = candidate;
+    return TUYA_OK;
+}
+
+#if defined(TUYA_GPIO_SELFTEST) || defined(HAVEN_PROBE_SELFTEST)
+static void tuya_make_fixture(uint8_t *sector, const char *record) {
+    size_t len = strlen(record);
+    uint32_t crc = tuya_crc32((const uint8_t *)record, len);
+    memset(sector, 0xff, TUYA_SECTOR_SIZE);
+    sector[0] = 0xef; sector[1] = 0xbe; sector[2] = 0xad; sector[3] = 0xde;
+    for (unsigned i = 0; i < 4; i++) sector[4+i] = (uint8_t)(crc >> (8*i));
+    sector[8] = (uint8_t)len;
+    sector[9] = (uint8_t)(len >> 8);
+    memcpy(sector+10, record, len);
+}
+#endif
+
 #ifdef TUYA_GPIO_SELFTEST
 #include <assert.h>
 #include <stdio.h>
@@ -121,6 +176,17 @@ int main(void) {
     const char *bad = "{ch_num:2,rl1_pin:12,rl1_pin:11,rl2_pin:10}";
     memcpy(sector, bad, strlen(bad));
     assert(tuya_parse_gpio_sector(sector, sizeof(sector), &result) == TUYA_NOT_FOUND);
+    assert(tuya_crc32((const uint8_t *)"123456789", 9) == UINT32_C(0xcbf43926));
+    tuya_make_fixture(sector, fixture);
+    assert(tuya_parse_factory_record(sector, sizeof(sector), &result) == TUYA_OK);
+    assert(result.value[RL1_PIN] == 12 && result.offset == 10);
+    sector[20] ^= 1;
+    assert(tuya_parse_factory_record(sector, sizeof(sector), &result) == TUYA_BAD_INPUT);
+    tuya_make_fixture(sector, fixture);
+    sector[9] = 0xff;
+    assert(tuya_parse_factory_record(sector, sizeof(sector), &result) == TUYA_BAD_INPUT);
+    tuya_make_fixture(sector, bad);
+    assert(tuya_parse_factory_record(sector, sizeof(sector), &result) == TUYA_NOT_FOUND);
     puts("Tuya GPIO parser self-tests passed");
     return 0;
 }
