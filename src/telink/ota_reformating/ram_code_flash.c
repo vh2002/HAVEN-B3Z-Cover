@@ -19,6 +19,7 @@ flash_mspi_write_ram(unsigned char cmd, unsigned long addr,
 
 unsigned int _attribute_ram_code_sec_ ram_code_flash_read_mid(void) {
     unsigned int mid = 0;
+
     flash_mspi_read_ram(FLASH_GET_JEDEC_ID, 0, 0, 0,
                         (unsigned char *)&mid, 3);
     return mid;
