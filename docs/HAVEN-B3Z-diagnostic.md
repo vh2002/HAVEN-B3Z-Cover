@@ -22,3 +22,17 @@
 6. Confirm GPIO mapping and electrical polarity before implementing cover control. Validate break-before-make timing, restart, simultaneous commands, local inputs and offline behavior against motor requirements. Use independently interlocked hardware if safe operation cannot be established.
 
 The database entry is intentionally disabled (`build: no`). No binary has been built or tested.
+
+## Candidate factory sector and offline parser
+
+The upstream `helper_scripts/extract_pinout_from_telink_fw.py` reads `0xF8000:0xF9000` from full stock dumps. This is a candidate only for confirmed 1 MiB geometry, not a B3Z-specific proof. Four 1 MiB reference dumps in `bin/_factory/telink` were checked: Girier TS0002 and AVATTO TS0003 have plain-text configuration records at 0xF800A. Girier TS130F and Tuya Novato TS000F 2-gang have no comparable plaintext record in that sector, or numeric relay pin strings elsewhere in the checked dump. The Girier switch record supplies relay pin numbers 12 and 11, and input aliases i_bt1=5, i_bt2=4. These are NOT B3Z pin assignments.
+
+`experiments/tuya_gpio_probe.c` is an isolated parser for the known unquoted, comma-separated Tuya record format. It takes an already acquired 4 KiB sector and returns only a fixed numeric GPIO-field allowlist. It rejects missing/ambiguous two-channel records and duplicate recognized keys. It does not validate the factory CRC, prove authenticity, infer electrical polarity, access flash or drive pins. It is not linked into firmware.
+
+Host self-test:
+```sh
+cc -std=c99 -Wall -Wextra -Werror -DTUYA_GPIO_SELFTEST experiments/tuya_gpio_probe.c -o /tmp/tuya_gpio_probe
+/tmp/tuya_gpio_probe
+```
+
+The host self-test was compiled and executed successfully on a copy of the source, whose Git blob hash matched the committed file. This is not a Telink target build. Next gate: verify B3Z flash geometry and candidate-sector retention before introducing any target flash access. Keep the device entry disabled.
