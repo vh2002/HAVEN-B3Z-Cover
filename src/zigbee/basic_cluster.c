@@ -13,16 +13,16 @@
 #include <stddef.h>
 #ifdef HAVEN_B3Z_DIAG
 #include "telink/haven_diag.h"
-#define HAVEN_BASIC_ATTR_FLAG ATTR_READONLY
+#define HAVEN_BASIC_ATTR_FLAG    ATTR_READONLY
 #else
-#define HAVEN_BASIC_ATTR_FLAG ATTR_WRITABLE
+#define HAVEN_BASIC_ATTR_FLAG    ATTR_WRITABLE
 #endif
 
 #ifdef HAL_SILABS
 #include "silabs_config.h"
 #endif
 
-const uint8_t zclVersion   = 0x03;
+const uint8_t zclVersion = 0x03;
 const uint8_t appVersion   = 0x03;
 const uint8_t stackVersion = 0x02;
 const uint8_t hwVersion    = 0x00;
@@ -108,7 +108,6 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
         SETUP_ATTR(13, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
-
 #endif
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
