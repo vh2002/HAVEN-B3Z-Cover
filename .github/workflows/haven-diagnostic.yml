@@ -67,7 +67,7 @@ jobs:
           tag, length = struct.unpack_from("<HI", image, 56)
           payload = image[62:]
           assert tag == 0 and length == len(payload)
-          assert payload[6:8] == b"\\x5d\\x02"
+          assert payload[6:8] == bytes((0x5d, 0x02))
           assert payload[8:12] == b"KNLT"
           assert struct.unpack_from("<I", payload, 24)[0] == len(payload)
           assert struct.unpack_from("<I", payload, len(payload)-4)[0] == (binascii.crc32(payload[:-4]) ^ 0xffffffff)
