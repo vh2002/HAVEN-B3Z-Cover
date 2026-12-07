@@ -1,0 +1,42 @@
+name: HAVEN diagnostic Z2M compatibility
+on:
+  push:
+    branches: [b3z-diagnostic]
+    paths:
+      - 'zigbee2mqtt/converters/haven_b3z_diagnostic.mjs'
+      - '.github/workflows/haven-z2m-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  converter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check converter against Z2M 2.14.4 dependencies
+        run: |
+          mkdir -p /tmp/haven-z2m
+          cp zigbee2mqtt/converters/haven_b3z_diagnostic.mjs /tmp/haven-z2m/
+          cd /tmp/haven-z2m
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact zigbee-herdsman-converters@26.139.0 zigbee-herdsman@11.3.0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import definition from './haven_b3z_diagnostic.mjs';
+          assert.deepEqual(definition.fingerprint, [{modelID:'HAVEN-B3Z-DIAG', manufacturerName:'aaifmpuq'}]);
+          assert.equal(definition.extend.length, 3);
+          const expected = ['flash_size', 'factory_config_status', 'gpio_snapshot'];
+          for (let i=0; i<expected.length; i++) {
+            const ext = definition.extend[i];
+            assert.equal(ext.exposes.length, 1);
+            assert.equal(ext.exposes[0].property, expected[i]);
+            assert.equal(ext.exposes[0].access, 5);
+            assert.equal(ext.toZigbee.length, 1);
+            assert.equal(typeof ext.toZigbee[0].convertGet, 'function');
+            assert.equal(ext.toZigbee[0].convertSet, undefined);
+          }
+          console.log('Exact fingerprint and three read/get-only diagnostic properties verified.');
+          JS
