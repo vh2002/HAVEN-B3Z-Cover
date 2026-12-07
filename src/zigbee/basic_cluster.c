@@ -97,7 +97,6 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
     SETUP_ATTR(12, ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT, ZCL_DATA_TYPE_UINT8,
                HAVEN_BASIC_ATTR_FLAG, g_multi_press_reset_count);
 #ifdef HAVEN_B3Z_DIAG
-    haven_diag_collect();
     SETUP_ATTR(13, 0xff10, ZCL_DATA_TYPE_UINT32, ATTR_READONLY,
                haven_diag_flash_size);
     SETUP_ATTR(14, 0xff11, ZCL_DATA_TYPE_UINT8, ATTR_READONLY,
