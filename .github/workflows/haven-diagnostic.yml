@@ -31,6 +31,26 @@ jobs:
           make -C src/telink build HAVEN_B3Z_DIAG=1 DEBUG=0 DEVICE_TYPE=router 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-DIAG;' IMAGE_TYPE=48000 FILE_VERSION=131
           test -f build/telink/bin/tlc_switch.bin
           test ! -f build/telink/bin/tlc_switch.ota
+      - name: Verify image size and migration bounds
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          image = Path("build/telink/bin/tlc_switch.bin").read_bytes()
+          assert image[8:12] == b"KNLT", "Missing Telink boot marker"
+          packaged_length = (len(image) + 15) // 16 * 16 + 4
+          # Check bootloader relocation and report small-slot overlap separately.
+          # The current migration code needs a separate review for small OTA.
+          copy_length = (packaged_length + 255) // 256 * 256
+          assert copy_length <= 0x38000
+          assert 0x40000 + ((copy_length + 4095) // 4096 * 4096) <= 0x80000
+          print("Raw image bytes:", len(image))
+          print("Packaged payload length:", packaged_length)
+          print("Raw image SHA256:", hashlib.sha256(image).hexdigest())
+          print("Bootloader source non-overlap:", copy_length <= 0x38000)
+          print("Small OTA source non-overlap:", copy_length <= 0x20000)
+          print("NOTE: size check does not establish actual stock boot layout.")
+          PY
       - name: Discard firmware build output
         if: always()
         run: rm -rf build/telink
