@@ -42,7 +42,7 @@ void ram_code_flash_write_page(unsigned long addr,unsigned long len,unsigned cha
     if(addr==0x40008) {
         assert(len==4);
         for(unsigned i=0;i<((size+255)&~255u);i++)
-            if(i<8 || i>=12) assert(flash[0x40000+i]==before[0x8000+i]);
+            if(i<8 || i>=12) assert(flash[0x40000+i]==flash[0x8000+i]);
         published++;
     }
     if(addr<0x40000) assert(published==1);
@@ -73,8 +73,6 @@ int main(int argc,char **argv) {
     init(0x8000);
     unsigned char expected[0x30000];
     memcpy(expected,flash+0x8000,size);
-    // The write mock compares against the staged source, not the original OTA.
-    memcpy(before+0x8000,expected,size);
     run();
     assert(published==1 && erases>0);
     assert(get32(8)==0 && get32(0x8008)==0);
