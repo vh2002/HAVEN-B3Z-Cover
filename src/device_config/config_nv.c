@@ -55,4 +55,5 @@ void device_config_read_from_nv() {
 
     printf("Using config: %d chars from\r\n%s\r\n", device_config_str.size,
            device_config_str.data);
+#endif
 }
