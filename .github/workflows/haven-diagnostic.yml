@@ -53,7 +53,7 @@ jobs:
           PY
       - name: Validate temporary OTA container (custom image type only)
         run: |
-          python3 -m venv /tmp/haven-ota-venv
+          python3 -m venv /tmp/haven-ota-venv /tmp/haven-bench
           /tmp/haven-ota-venv/bin/pip install click==8.1.3
           /tmp/haven-ota-venv/bin/python src/telink/make_ota.py create-ota --manufacturer-id 4417 --image-type 48000 --file-version 131 build/telink/bin/tlc_switch.bin /tmp/haven-test.ota
           python3 - <<'PY'
@@ -86,8 +86,27 @@ jobs:
           assert header[-1] == len(stock)
           assert stock[56:] == normal[56:], "Conversion envelope must not change target payload"
           assert len(stock) == len(normal)
-          print("Stock conversion envelope verified; image discarded, no OTA artifact or index.")
+          print("Stock conversion envelope verified; bench artifact only, no OTA index.")
           PY
+      - name: Assemble isolated bench-test package
+        if: github.ref == 'refs/heads/b3z-diagnostic'
+        run: |
+          mkdir -p /tmp/haven-bench
+          cp /tmp/haven-stock-envelope.ota /tmp/haven-bench/HAVEN-B3Z-Diagnostic-from_tuya.zigbee
+          cp zigbee2mqtt/converters/haven_b3z_diagnostic.mjs /tmp/haven-bench/
+          cp docs/HAVEN-B3Z-test-gate.md /tmp/haven-bench/TEST-GATE.md
+          cd /tmp/haven-bench
+          sha256sum HAVEN-B3Z-Diagnostic-from_tuya.zigbee > SHA256SUMS
+          sha512sum HAVEN-B3Z-Diagnostic-from_tuya.zigbee > SHA512SUMS
+          printf '%s\n' "$GITHUB_SHA" > SOURCE-COMMIT
+      - name: Upload experimental bench package (no global OTA index)
+        if: github.ref == 'refs/heads/b3z-diagnostic'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAVEN-B3Z-Diagnostic-v0.1.0-BENCH-ONLY
+          path: /tmp/haven-bench/
+          if-no-files-found: error
+          retention-days: 7
       - name: Discard firmware build output
         if: always()
         run: rm -rf build/telink /tmp/haven-test.ota /tmp/haven-stock-envelope.ota /tmp/haven-ota-venv
