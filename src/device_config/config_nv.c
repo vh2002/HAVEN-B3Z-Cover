@@ -41,7 +41,11 @@ void device_config_write_to_nv() {
 void device_config_read_from_nv() {
 #ifdef HAVEN_B3Z_DIAG
     /* Ignore every stored pin assignment in diagnostic mode. */
+#ifdef HAVEN_B3Z_INPUT_PROBE
+    const char diag_config[] = "aaifmpuq;HAVEN-B3Z-INPUT-TEST;";
+#else
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-DIAG;";
+#endif
     memset(&device_config_str, 0, sizeof(device_config_str));
     memcpy(device_config_str.data, diag_config, sizeof(diag_config));
     device_config_str.size = sizeof(diag_config) - 1;
