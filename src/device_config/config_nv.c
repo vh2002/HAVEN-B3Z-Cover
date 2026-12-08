@@ -46,6 +46,13 @@ void device_config_read_from_nv() {
     memcpy(device_config_str.data, diag_config, sizeof(diag_config));
     device_config_str.size = sizeof(diag_config) - 1;
     return;
+#elif defined(HAVEN_B3Z_COVER_BENCH)
+    /* Lock the isolated bench profile; never restore arbitrary stored GPIOs. */
+    const char bench_config[] = "aaifmpuq;HAVEN-B3Z-COVER-TEST;CD2C3;";
+    memset(&device_config_str, 0, sizeof(device_config_str));
+    memcpy(device_config_str.data, bench_config, sizeof(bench_config));
+    device_config_str.size = sizeof(bench_config) - 1;
+    return;
 #else
     hal_nvm_status_t st = 0;
 
