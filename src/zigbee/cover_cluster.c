@@ -244,7 +244,10 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
         cluster->moving           = ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED;
 #ifdef HAVEN_B3Z_COVER_BENCH
         cluster->motor_position = MAX_MOTOR_POSITION / 2;
-        cluster->position = 50;
+        cluster->position       = 50;
+        hal_zigbee_notify_attribute_changed(cluster->endpoint,
+                                            ZCL_CLUSTER_WINDOW_COVERING,
+                                            ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE);
 #endif
         hal_zigbee_notify_attribute_changed(cluster->endpoint,
                                             ZCL_CLUSTER_WINDOW_COVERING,
@@ -588,7 +591,7 @@ void cover_cluster_add_to_endpoint(zigbee_cover_cluster *cluster, hal_zigbee_end
     cluster->endpoint = endpoint->endpoint;
     cover_cluster_init(cluster);
 #ifdef HAVEN_B3Z_COVER_BENCH
-    cluster->open_time = 0;
+    cluster->open_time  = 0;
     cluster->close_time = 0;
 #else
     cover_cluster_load_attrs_from_nv(cluster);
