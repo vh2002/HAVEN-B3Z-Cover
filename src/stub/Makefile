@@ -75,6 +75,9 @@ CFLAGS := -Wall -Wno-unused-parameter -Wno-unused-variable -g -O0 \
 	-DNVM_MIGRATIONS_VERSION=1 \
 	-std=c99
 
+ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
+    CFLAGS += -DHAVEN_B3Z_COVER_BENCH=1
+endif
 LDFLAGS := -lpthread
 
 # Build targets
