@@ -149,6 +149,10 @@ ifeq ($(HAVEN_B3Z_DIAG),1)
     TELINK_SOURCES += haven_diag.c
 endif
 
+# Isolated motor-disconnected B3Z cover test only.
+ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
+    DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1
+endif
 # Common source files (shared with Silicon Labs build)
 COMMON_SOURCES := \
 	$(SRC_DIR)/app.c \
@@ -246,8 +250,8 @@ endif
 
 # Make an ota file
 ota: $(BIN_FILE)
-ifeq ($(HAVEN_B3Z_DIAG),1)
-	@echo "HAVEN B3Z diagnostic OTA packaging is disabled pending review"; exit 1
+ifneq ($(filter 1,$(HAVEN_B3Z_DIAG) $(HAVEN_B3Z_COVER_BENCH)),)
+	@echo "HAVEN B3Z experimental OTA packaging is disabled pending review"; exit 1
 else
 	@if [ -z "$(OTA_MANUFACTURER_ID)" ] || [ "$(OTA_MANUFACTURER_ID)" = "null" ] || \
       [ -z "$(OTA_IMAGE_TYPE)" ]      || [ "$(OTA_IMAGE_TYPE)" = "null" ]; then \
