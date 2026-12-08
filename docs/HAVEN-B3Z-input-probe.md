@@ -10,3 +10,21 @@ Read-only Basic attributes, endpoint 1:
 - 0xFF15 (65301): uint32, PB5 stable edge counter.
 
 Initial stable state is not counted as an edge. Counters are volatile and not electrical feedback. This is a compile-only candidate, not an approved OTA artifact. Motor remains disconnected, automations disabled and qualified enclosed measurement setup required. No pin changes or test on additional modules. Separate local input polarity validation precedes actual switch integration. The production switch reversal and motor reversal remain independent persistent settings.
+
+## v132 user-confirmed functional observations (2026-12-08)
+
+The user reports PASS for OPEN and CLOSE relay response, approximately 2 s automatic timeout, STOP during OPEN and CLOSE, reversal in both directions, approximately 1 s dead time, and both relays OFF after a power cycle. These are functional observations only; no independent time-resolved electrical measurements were supplied.
+
+The accompanying Zigbee2MQTT logs show successful Window Covering default responses (status 0) for OPEN, CLOSE and STOP, with installed_version 132, and a device announce at 22:31:23 CET. They do not measure contacts, relay overlap or actual dead time. In particular, the reversal/STOP command spacing in the supplied logs is not sufficient to establish reversal while energized or STOP before the 2 s timeout. Cached state and commanded motion are not electrical feedback.
+
+## Build 133 review and release gate
+
+The input profile ignores stored pin assignments and declares no cover, switch, LED, or relay in its fixed configuration. Only PC2 and PB5 are initialized by the probe, as inputs with HAL_GPIO_PULL_NONE; Telink HAL disables their output drivers. The existing factory metadata check (CRC-valid candidate, 1 MiB flash, exact relay IDs/levels and input IDs) remains intact. Sampling is at least 20 ms with three matching samples, with volatile edge counters and no cover-command dispatch. Basic attributes remain read-only. This is a source review, not hardware confirmation of relay inactivity during boot, normal operation, or received commands.
+
+The new host test compiles the actual probe C source against mocked GPIO/time and factory-report boundaries. It checks rejection of mismatched metadata, pin/direction/pull configuration, the initial unavailable value, sampling interval and timer wrap, bounce rejection, separate and simultaneous edges, and no output/cover symbols needed by the probe. Existing factory tests cover actual parsing and CRC separately.
+
+**OTA packaging remains blocked.** The required independent enclosed two-channel electrical observation of the outputs, safe startup/reset and measured interlock has not been documented. The compile-only workflow and Makefile packaging guard remain unchanged. No OTA filename, header validation result or deployment permission exists for build 133. The anticipated header identity is manufacturer 4417 (0x1141), image type 48000 (0xBB80), file version 133 (0x00000085); these are intended values only. Keep the v132 reference unchanged and do not deploy, reconnect the motor or enable automations.
+
+## Future Zigbee2MQTT 2.14.4 read procedure (only after release and isolated flash)
+
+Re-interview the exact test device after a verified OTA. On its developer console select endpoint 1, Basic cluster (genBasic / 0x0000), Read, and numeric attribute IDs 65299, 65300 and 65301. If the console does not offer these custom IDs, the existing diagnostic converter must be extended with explicit read-only attribute definitions before using it. Do not write attributes. Capture the idle mask and counters, then observe each held wall input and release independently, followed by both inputs if electrically permitted. A 255 mask means unavailable; stop and investigate. Do not infer input polarity from metadata. Any unexpected relay response ends the test. Independent persistent switch and motor reversal remain future production requirements.

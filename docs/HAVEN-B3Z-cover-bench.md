@@ -27,3 +27,7 @@ On 2026-12-08 at 21:57:41 CET the module returned upgradeEndRequest status 0 for
 ## First audible relay response on physical B3Z
 
 User confirmed that both separately issued OPEN and CLOSE commands caused audible relay pull-in and release, with approximately two seconds of energization each. The corresponding 2026-12-08 logs show successful ZCL default responses at 22:17:37 and 22:18:02 CET. The read-only commanded-motion attribute returned stopped at 22:16:31. This establishes basic functional response to both commands, not physical channel identity, contact isolation, precise pulse duration, or measured break-before-make. Do not mark the electrical verification gate passed. No motor reconnection or rollout is authorized by this result. The next physical gate is independent two-channel contact/output observation during STOP, rapid reversal, timeout and restart on an enclosed disconnected-load fixture. Local wall-switch polarity and reversal remain separate requirements.
+
+## Additional user-confirmed functional tests (2026-12-08)
+
+The user reports PASS for both directions, approximately 2 s timeout, STOP during both directions, both reversal directions, approximately 1 s reversal pause and both relays OFF after power cycle. The supplied Zigbee2MQTT logs confirm successful command responses and re-announcement, not contact timing. These observations do not satisfy the independent electrical measurement gate. The v132 implementation and existing release gates remain unchanged; see the input-probe document for the build 133 review.
