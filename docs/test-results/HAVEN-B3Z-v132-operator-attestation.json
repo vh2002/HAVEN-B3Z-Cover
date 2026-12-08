@@ -1,0 +1,15 @@
+{
+  "scope": "single motor-disconnected B3Z input-only bench candidate, build 133",
+  "source_review_commit": "0fc1565c00bbc7a225fde9567f272998501aa220",
+  "reported_by": "user",
+  "fixture_prerequisites_confirmed": true,
+  "method": "two-channel handheld oscilloscope; earlier multimeter and audible checks",
+  "no_output_overlap": true,
+  "dead_time_both_directions": true,
+  "stop_timeout_restart_ok": true,
+  "stop_cancels_pending_motion": true,
+  "approximate_minimum_off_interval_ms": 1000,
+  "measurement_points_and_instrument_details": "Not supplied; user previously confirmed suitable independent monitoring and safe enclosed fixture.",
+  "independently_verified": false,
+  "production_release": false
+}

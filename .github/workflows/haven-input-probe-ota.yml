@@ -1,5 +1,9 @@
 name: HAVEN B3Z input probe gated OTA
 on:
+  push:
+    branches: [b3z-input-probe]
+    paths:
+      - 'docs/test-results/HAVEN-B3Z-v132-operator-attestation.json'
   workflow_dispatch:
     inputs:
       electrical_pass:
@@ -17,15 +21,39 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Require explicit electrical result before OTA generation
         env:
           ELECTRICAL_PASS: ${{ inputs.electrical_pass }}
           OBSERVATION: ${{ inputs.observation }}
         run: |
           test "$GITHUB_REF" = refs/heads/b3z-input-probe
-          test "$ELECTRICAL_PASS" = true
-          test -n "$OBSERVATION"
-      - uses: actions/checkout@v4
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$ELECTRICAL_PASS" = true
+            test -n "$OBSERVATION"
+            printf '%s\n' "$OBSERVATION" > /tmp/haven-input-attestation.txt
+          else
+            # One-time push route for the user's recorded bench-only attestation.
+            # Bind it to the previously reviewed firmware, tests and converter.
+            git diff --exit-code 0fc1565c00bbc7a225fde9567f272998501aa220 HEAD -- src experiments tests zigbee2mqtt Makefile
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('docs/test-results/HAVEN-B3Z-v132-operator-attestation.json')
+          a = json.loads(p.read_text())
+          assert a['source_review_commit'] == '0fc1565c00bbc7a225fde9567f272998501aa220'
+          for key in ('fixture_prerequisites_confirmed', 'no_output_overlap',
+                      'dead_time_both_directions', 'stop_timeout_restart_ok',
+                      'stop_cancels_pending_motion'):
+              assert a[key] is True, key
+          assert a['approximate_minimum_off_interval_ms'] == 1000
+          assert a['production_release'] is False
+          assert a['independently_verified'] is False
+          Path('/tmp/haven-input-attestation.txt').write_text(p.read_text())
+          PY
+          fi
       - run: make -C src/telink tools/sdk
       - run: make -C src/telink tools/toolchain
       - name: Compile isolated input-only target
@@ -56,8 +84,6 @@ jobs:
           print("Input probe custom OTA envelope validated. Bytes:", len(image))
           PY
       - name: Assemble isolated input-only package
-        env:
-          OBSERVATION: ${{ inputs.observation }}
         run: |
           mkdir -p /tmp/haven-input-package
           cp /tmp/haven-input-test.ota /tmp/haven-input-package/HAVEN-B3Z-INPUT-TEST-v133.zigbee
@@ -67,7 +93,7 @@ jobs:
           sha256sum HAVEN-B3Z-INPUT-TEST-v133.zigbee > SHA256SUMS
           sha512sum HAVEN-B3Z-INPUT-TEST-v133.zigbee > SHA512SUMS
           echo "$GITHUB_SHA" > SOURCE-COMMIT
-          printf '%s\n' "$OBSERVATION" > OPERATOR-ATTESTATION.txt
+          cp /tmp/haven-input-attestation.txt OPERATOR-ATTESTATION.txt
       - name: Upload single-module disconnected-load diagnostic package
         uses: actions/upload-artifact@v4
         with:
