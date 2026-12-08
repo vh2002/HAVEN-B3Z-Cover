@@ -9,3 +9,7 @@ The physical motor remains disconnected. Only a qualified, enclosed, instrumente
 The temporary custom-to-custom OTA envelope uses manufacturer 4417, image type 48000, version 132. Verify the currently running device actually reports the custom OTA identity before using any next image. Zigbee2MQTT can still display the conversion header version 0xFFFFFFFF from cached update state. Do not use the stock conversion envelope a second time.
 
 CI compiles the dedicated host and Telink bench target and verifies the temporary OTA payload. No OTA artifact is uploaded by this workflow and no production entry or global index is enabled. All hardware gates remain pending. The diagnostic image is still the known working installed image.
+
+## Production requirement: independent direction reversal (user request)
+
+Expose two independent persistent settings: wall-switch direction reversal and motor direction reversal. Reuse the existing cover-switch `reversal` setting and cover `motor_reversal` setting rather than changing the GPIO map. Wall-switch reversal swaps the logical OPEN/CLOSE input commands only; motor reversal swaps the logical relay assignment only. Changes must be made while stopped, cancel pending motion, and not trigger movement or reinterpret a held button. Both settings must survive reboot and work without HA or MQTT. Test all four combinations, both-button STOP, change while held, and restart. Keep the bench profile unchanged with local inputs disabled until input polarity and electrical function are validated.
