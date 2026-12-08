@@ -1,0 +1,22 @@
+name: HAVEN B3Z bench host regression (no OTA)
+on:
+  push:
+    branches: [b3z-input-probe]
+    paths:
+      - 'src/**'
+      - 'tests/test_haven_cover_bench.py'
+      - '.github/workflows/haven-bench-host-only.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bench-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - run: make -C src/stub build HAVEN_B3Z_COVER_BENCH=1
+      - run: HAVEN_B3Z_BENCH_TEST=1 python -m pytest tests/test_haven_cover_bench.py -v

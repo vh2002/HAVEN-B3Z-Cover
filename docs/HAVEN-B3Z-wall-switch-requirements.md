@@ -50,3 +50,9 @@ The generic cover-switch implementation currently stops a momentary command when
 ## Next hardware gate
 
 Before releasing build 133, record the exact single isolated unit, no load/motor, disabled automations, enclosed electrical setup with qualified independent output monitoring, safe power-off and recovery/replacement plan. The currently documented OTA gate also requires independent electrical output/interlock observations; do not mark it passed from audible or Zigbee logs. No OTA packaging or production deployment is authorized by this specification.
+
+## Installed motor inventory (user confirmation, 2026-12-08)
+
+Schellenberg MAXI STANDARD 10 Nm (manufacturer article 20610) in all other rooms; MAXI STANDARD 15 Nm (20615) in living room and bedroom. Manufacturer specifications list 112 W / 0.49 A and 133 W / 0.60 A respectively, 230 V AC, 15 rpm, mechanical end limits and 4 min short-time duty. Manufacturer safety instructions require at least 20 min cooling after thermal trip. Set each shutter travel time independently; do not infer position from torque or nominal rpm. Retain 1000 ms as a bench-test dead time only; exact manufacturer minimum reversal interval not verified. Before motor connection verify actual relay motor/inductive rating including starting current, motor-specific requirements, and measured electrical break-before-make. Do not equate nameplate current with starting or contact switching current.
+
+Sources: https://www.schellenberg.de/rollladenantriebe/rollladenmotoren/rollladenmotoren-standard/20615/ ; https://schellenberg-shop.de/rollladenantriebe/rollladenmotoren/rohrmotoren-standard/ ; https://www.schellenberg.de/fileadmin/Products/DE/All_Products/20615/sicherheitshinweise-20615-mta2.pdf (German page 6).

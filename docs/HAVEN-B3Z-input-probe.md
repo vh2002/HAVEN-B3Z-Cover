@@ -36,3 +36,7 @@ The dedicated `zigbee2mqtt/converters/haven_b3z_input_probe.mjs` matches only mo
 ## Local switch follow-up
 
 See [HAVEN-B3Z-wall-switch-requirements.md](HAVEN-B3Z-wall-switch-requirements.md) for user-confirmed momentary STOP semantics, conflict-release dead time, independent reversal settings and acceptance cases. This does not enable local commands or change the OTA gate.
+
+## Test fixture confirmation (2026-12-08)
+
+User confirms all six fixture prerequisites: motor and all other loads disconnected, HA automations disabled, touch-safe installation, independent monitoring of both outputs available, safe power-off possible, and recovery or replacement available. Reported existing test method: audible relay operation and multimeter. Record as user confirmation, not independent inspection. No time-resolved two-channel trace or measured minimum physical off interval supplied. Existing mandatory measured-interlock gate remains open; do not generate or distribute build 133 OTA yet. Obtain a qualified two-channel measurement in the enclosed load-disconnected fixture, including immediate STOP, early reversal in both directions, timeout, cancellation and reset. Do not connect a motor or attach an earth-referenced oscilloscope directly to live mains.

@@ -90,3 +90,35 @@ def test_bench_repeated_commands_do_not_extend_pulse(bench):
     d.zcl_cover_open(1)
     d.step_time(500)
     assert_outputs(d)
+
+
+@pytest.mark.parametrize("first,second,opened,closed", [
+    ("zcl_cover_open", "zcl_cover_close", True, False),
+    ("zcl_cover_close", "zcl_cover_open", False, True),
+])
+def test_bench_early_reversal_and_stop_cancels(bench, first, second, opened, closed):
+    """Fast opposite commands must never overlap, and STOP cancels pending motion."""
+    d = bench
+    getattr(d, first)(1)
+    assert_outputs(d, opened=opened, closed=closed)
+    d.clear_events()
+    d.step_time(100)
+    getattr(d, second)(1)
+    # v132 defers an early opposite request until minimum switch time.
+    assert_outputs(d, opened=opened, closed=closed)
+    d.step_time(899)
+    assert_outputs(d, opened=opened, closed=closed)
+    d.step_time(1)
+    assert_outputs(d)
+    d.step_time(999)
+    assert_outputs(d)
+    d.zcl_cover_stop(1)
+    d.step_time(3000)
+    assert_outputs(d)
+    states = {0x32: opened, 0x23: closed}
+    for evt in d._events:
+        if evt.kind == "gpio":
+            pin = int(evt.payload["pin"])
+            if pin in states:
+                states[pin] = bool(int(evt.payload["value"]))
+                assert not all(states.values())
