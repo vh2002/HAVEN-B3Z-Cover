@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/test_haven_cover_bench.py'
+      - 'zigbee2mqtt/converters/haven_b3z_cover_bench.mjs'
       - '.github/workflows/haven-cover-bench.yml'
   workflow_dispatch:
 permissions:
@@ -56,6 +57,48 @@ jobs:
           assert struct.unpack_from('<I', payload, len(payload)-4)[0] == (binascii.crc32(payload[:-4]) ^ 0xffffffff)
           print("Cover bench custom OTA envelope validated. Bytes:", len(image))
           PY
-      - name: Discard unapproved binary
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check bench converter compatibility and read-only access
+        run: |
+          mkdir -p /tmp/haven-cover-z2m
+          cp zigbee2mqtt/converters/haven_b3z_cover_bench.mjs /tmp/haven-cover-z2m/
+          cd /tmp/haven-cover-z2m
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact zigbee-herdsman-converters@26.139.0 zigbee-herdsman@11.3.0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import definition from './haven_b3z_cover_bench.mjs';
+          assert.deepEqual(definition.fingerprint, [{modelID:'HAVEN-B3Z-COVER-TEST', manufacturerName:'aaifmpuq'}]);
+          assert.equal(definition.ota, true);
+          assert.equal(definition.extend.length, 1);
+          const ext = definition.extend[0];
+          assert.equal(ext.exposes.length, 1);
+          assert.equal(ext.exposes[0].property, 'bench_commanded_motion');
+          assert.equal(ext.exposes[0].access, 5);
+          assert.equal(ext.toZigbee.length, 1);
+          assert.equal(typeof ext.toZigbee[0].convertGet, 'function');
+          assert.equal(ext.toZigbee[0].convertSet, undefined);
+          console.log('Read-only bench converter verified.');
+          JS
+      - name: Assemble motor-disconnected bench package
+        run: |
+          mkdir -p /tmp/haven-cover-package
+          cp /tmp/haven-cover-test.ota /tmp/haven-cover-package/HAVEN-B3Z-COVER-TEST-v132.zigbee
+          cp zigbee2mqtt/converters/haven_b3z_cover_bench.mjs /tmp/haven-cover-package/
+          cp docs/HAVEN-B3Z-cover-bench.md /tmp/haven-cover-package/TEST-GATE.md
+          cd /tmp/haven-cover-package
+          sha256sum HAVEN-B3Z-COVER-TEST-v132.zigbee > SHA256SUMS
+          sha512sum HAVEN-B3Z-COVER-TEST-v132.zigbee > SHA512SUMS
+          echo "$GITHUB_SHA" > SOURCE-COMMIT
+      - name: Upload isolated bench package only
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAVEN-B3Z-COVER-v0.2.0-BENCH-ONLY
+          path: /tmp/haven-cover-package/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Discard local build output
         if: always()
-        run: rm -rf build/telink /tmp/haven-cover-venv /tmp/haven-cover-test.ota
+        run: rm -rf build/telink /tmp/haven-cover-venv /tmp/haven-cover-test.ota /tmp/haven-cover-z2m /tmp/haven-cover-package
