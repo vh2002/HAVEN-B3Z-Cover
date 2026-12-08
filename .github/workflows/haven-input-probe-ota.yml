@@ -1,0 +1,79 @@
+name: HAVEN B3Z input probe gated OTA
+on:
+  workflow_dispatch:
+    inputs:
+      electrical_pass:
+        description: 'Qualified enclosed load-free 2-channel measurement: no overlap, safe STOP/reset/timeout/cancellation, both early reversals and measured off interval confirmed'
+        required: true
+        type: boolean
+        default: false
+      observation:
+        description: 'Measured minimum off interval, measurement points and instrument suitability; no motor or other load connected'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit electrical result before OTA generation
+        env:
+          ELECTRICAL_PASS: ${{ inputs.electrical_pass }}
+          OBSERVATION: ${{ inputs.observation }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/b3z-input-probe
+          test "$ELECTRICAL_PASS" = true
+          test -n "$OBSERVATION"
+      - uses: actions/checkout@v4
+      - run: make -C src/telink tools/sdk
+      - run: make -C src/telink tools/toolchain
+      - name: Compile isolated input-only target
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=0.2.1 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-INPUT-TEST;' IMAGE_TYPE=48000 FILE_VERSION=133
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - name: Verify temporary custom-to-custom OTA container
+        run: |
+          python3 -m venv /tmp/haven-input-venv
+          /tmp/haven-input-venv/bin/pip install click==8.1.3
+          /tmp/haven-input-venv/bin/python src/telink/make_ota.py create-ota --manufacturer-id 4417 --image-type 48000 --file-version 133 build/telink/bin/tlc_switch.bin /tmp/haven-input-test.ota
+          python3 - <<'PY'
+          import struct, binascii
+          from pathlib import Path
+          image = Path('/tmp/haven-input-test.ota').read_bytes()
+          h = struct.unpack_from('<I5HIH32sI', image)
+          assert h[:8] == (0x0BEEF11E, 0x100, 56, 0, 4417, 48000, 133, 2)
+          assert h[-1] == len(image)
+          tag, length = struct.unpack_from('<HI', image, 56)
+          payload = image[62:]
+          assert tag == 0 and length == len(payload)
+          assert len(payload) <= 0x40000
+          assert payload[6:8] == bytes((0x5d, 0x02))
+          assert payload[8:12] == b'KNLT'
+          assert struct.unpack_from('<I', payload, 24)[0] == len(payload)
+          assert struct.unpack_from('<I', payload, len(payload)-4)[0] == (binascii.crc32(payload[:-4]) ^ 0xffffffff)
+          print("Input probe custom OTA envelope validated. Bytes:", len(image))
+          PY
+      - name: Assemble isolated input-only package
+        env:
+          OBSERVATION: ${{ inputs.observation }}
+        run: |
+          mkdir -p /tmp/haven-input-package
+          cp /tmp/haven-input-test.ota /tmp/haven-input-package/HAVEN-B3Z-INPUT-TEST-v133.zigbee
+          cp zigbee2mqtt/converters/haven_b3z_input_probe.mjs /tmp/haven-input-package/
+          cp docs/HAVEN-B3Z-input-probe.md /tmp/haven-input-package/TEST-GATE.md
+          cd /tmp/haven-input-package
+          sha256sum HAVEN-B3Z-INPUT-TEST-v133.zigbee > SHA256SUMS
+          sha512sum HAVEN-B3Z-INPUT-TEST-v133.zigbee > SHA512SUMS
+          echo "$GITHUB_SHA" > SOURCE-COMMIT
+          printf '%s\n' "$OBSERVATION" > OPERATOR-ATTESTATION.txt
+      - name: Upload single-module disconnected-load diagnostic package
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAVEN-B3Z-INPUT-v0.2.1-BENCH-ONLY
+          path: /tmp/haven-input-package/
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        run: rm -rf build/telink /tmp/haven-input-venv /tmp/haven-input-test.ota /tmp/haven-input-package
