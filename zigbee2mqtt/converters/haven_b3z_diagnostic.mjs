@@ -6,6 +6,7 @@ export default {
     fingerprint: [{modelID: "HAVEN-B3Z-DIAG", manufacturerName: "aaifmpuq"}],
     model: "HAVEN-B3Z-DIAG",
     vendor: "HAVEN",
+    ota: true, // Enables explicit per-device OTA checks; no custom index or scheduled update.
     description: "Experimental B3Z hardware diagnostic (no motor control)",
     extend: [
         numeric({
