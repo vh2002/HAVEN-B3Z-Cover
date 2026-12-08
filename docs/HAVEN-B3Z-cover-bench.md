@@ -8,8 +8,14 @@ The physical motor remains disconnected. Only a qualified, enclosed, instrumente
 
 The temporary custom-to-custom OTA envelope uses manufacturer 4417, image type 48000, version 132. Verify the currently running device actually reports the custom OTA identity before using any next image. Zigbee2MQTT can still display the conversion header version 0xFFFFFFFF from cached update state. Do not use the stock conversion envelope a second time.
 
-CI compiles the dedicated host and Telink bench target and verifies the temporary OTA payload. No OTA artifact is uploaded by this workflow and no production entry or global index is enabled. All hardware gates remain pending. The diagnostic image is still the known working installed image.
+CI compiles the dedicated host and Telink bench target and verifies the temporary OTA payload. The workflow now packages an isolated bench-only artifact after successful checks. No production entry or global index is enabled. All hardware gates remain pending. The diagnostic image is still the known working installed image.
 
 ## Production requirement: independent direction reversal (user request)
 
 Expose two independent persistent settings: wall-switch direction reversal and motor direction reversal. Reuse the existing cover-switch `reversal` setting and cover `motor_reversal` setting rather than changing the GPIO map. Wall-switch reversal swaps the logical OPEN/CLOSE input commands only; motor reversal swaps the logical relay assignment only. Changes must be made while stopped, cancel pending motion, and not trigger movement or reinterpret a held button. Both settings must survive reboot and work without HA or MQTT. Test all four combinations, both-button STOP, change while held, and restart. Keep the bench profile unchanged with local inputs disabled until input polarity and electrical function are validated.
+
+## OTA identity verified on real diagnostic hardware
+
+On 2026-12-08 at 21:35:18 CET the tested B3Z answered the explicit OTA check with manufacturerCode 4417, imageType 48000, fileVersion 131. Zigbee2MQTT returned NO_IMAGE_AVAILABLE and corrected its cached version from 0xFFFFFFFF to 131. This establishes that the diagnostic OTA client advertises the expected custom identity, not that custom-to-custom transfer or boot has already succeeded.
+
+The next bench package is HAVEN-B3Z-COVER-v0.2.0-BENCH-ONLY. It contains the version 132 custom OTA file and a dedicated converter with read-only commanded-motion telemetry, no exposed cover or relay set handler. Its state is not independent feedback from the relay contacts. Before applying the package, isolate the single tested module from any load, disable existing automations targeting it, and ensure the qualified electrical bench prerequisites above remain satisfied. Retain the diagnostic converter until after a successful re-interview. No stock conversion, downgrade or global OTA override is needed.
