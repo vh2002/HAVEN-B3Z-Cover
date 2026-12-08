@@ -61,6 +61,9 @@ int real_main(startup_state_e state) {
 
     if (!isRetention) {
         app_init();
+#ifdef HAVEN_B3Z_INPUT_PROBE
+        haven_input_init();
+#endif
     }
 #ifdef ZB_ED_ROLE
     else {
@@ -91,6 +94,9 @@ int real_main(startup_state_e state) {
         tl_zbTaskProcedure();
         drv_wd_clear();
         app_task();
+#ifdef HAVEN_B3Z_INPUT_PROBE
+        haven_input_poll();
+#endif
         drv_wd_clear();
         report_handler();
         drv_wd_clear();
