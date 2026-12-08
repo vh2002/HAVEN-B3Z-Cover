@@ -1,0 +1,21 @@
+name: HAVEN B3Z input probe compile
+on:
+  push:
+    branches: [b3z-input-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C src/telink tools/sdk
+      - run: make -C src/telink tools/toolchain
+      - name: Compile input-only diagnostic, no OTA artifact
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=0.2.1 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-INPUT-TEST;' IMAGE_TYPE=48000 FILE_VERSION=133
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - if: always()
+        run: rm -rf build/telink
