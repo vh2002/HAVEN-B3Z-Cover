@@ -18,10 +18,10 @@
 // shock to motor/gears when reversing direction.
 #ifdef HAVEN_B3Z_COVER_BENCH
 #define RELAY_MIN_SWITCH_TIME_MS    1000
-#define HAVEN_COVER_ATTR_FLAG      ATTR_READONLY
+#define HAVEN_COVER_ATTR_FLAG       ATTR_READONLY
 #else
 #define RELAY_MIN_SWITCH_TIME_MS    200
-#define HAVEN_COVER_ATTR_FLAG      ATTR_WRITABLE
+#define HAVEN_COVER_ATTR_FLAG       ATTR_WRITABLE
 #endif
 
 // Extra duration appended to every move that targets a physical end position (fully open or
@@ -43,7 +43,7 @@
 #define MANUAL_MODE_TIMEOUT_MS    300000
 #endif
 
-static zigbee_cover_cluster *      cover_cluster_by_endpoint[10];
+static zigbee_cover_cluster *cover_cluster_by_endpoint[10];
 static zigbee_cover_cluster_config nv_config_buffer;
 
 // Window covering type attribute - required by ZCL spec but not actively used.
