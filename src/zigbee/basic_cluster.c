@@ -105,6 +105,14 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                haven_diag_status);
     SETUP_ATTR(15, 0xff12, ZCL_DATA_TYPE_CHAR_STR, ATTR_READONLY,
                haven_diag_values);
+#ifdef HAVEN_B3Z_INPUT_PROBE
+    SETUP_ATTR(16, 0xff13, ZCL_DATA_TYPE_UINT8, ATTR_READONLY,
+               haven_input_levels);
+    SETUP_ATTR(17, 0xff14, ZCL_DATA_TYPE_UINT32, ATTR_READONLY,
+               haven_input_s1_edges);
+    SETUP_ATTR(18, 0xff15, ZCL_DATA_TYPE_UINT32, ATTR_READONLY,
+               haven_input_s2_edges);
+#endif
 #else
     if (network_indicator.has_dedicated_led) {
         SETUP_ATTR(13, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
@@ -114,7 +122,9 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-#ifdef HAVEN_B3Z_DIAG
+#ifdef HAVEN_B3Z_INPUT_PROBE
+        19;
+#elif defined(HAVEN_B3Z_DIAG)
         16;
 #else
         network_indicator.has_dedicated_led ? 14 : 13;
