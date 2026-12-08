@@ -5,14 +5,14 @@
 #ifdef HAVEN_B3Z_INPUT_PROBE
 #include "hal/gpio.h"
 #include "hal/timer.h"
-uint8_t haven_input_levels = 0xff;
-uint32_t haven_input_s1_edges;
-uint32_t haven_input_s2_edges;
-static uint8_t input_map_match;
-static uint8_t input_ready;
+uint8_t               haven_input_levels = 0xff;
+uint32_t              haven_input_s1_edges;
+uint32_t              haven_input_s2_edges;
+static uint8_t        input_map_match;
+static uint8_t        input_ready;
 static hal_gpio_pin_t s1_pin, s2_pin;
-static uint32_t input_last_sample;
-static uint8_t input_candidate, input_stable_count;
+static uint32_t       input_last_sample;
+static uint8_t        input_candidate, input_stable_count;
 #endif
 
 uint32_t haven_diag_flash_size;
@@ -34,14 +34,13 @@ void haven_diag_collect(void) {
                       report.gpio.value[I_BT1] == 10 &&
                       report.gpio.value[I_BT2] == 5;
 #endif
-    haven_diag_values[0]  = 2 * HAVEN_DIAG_FIELD_COUNT;
+    haven_diag_values[0] = 2 * HAVEN_DIAG_FIELD_COUNT;
     for (unsigned i = 0; i < HAVEN_DIAG_FIELD_COUNT; i++) {
         int value = report.gpio.value[i];
         haven_diag_values[1 + 2 * i] = value < 0 ? '-' : hex[(unsigned)value >> 4];
         haven_diag_values[2 + 2 * i] = value < 0 ? '-' : hex[(unsigned)value & 15];
     }
 }
-
 
 #ifdef HAVEN_B3Z_INPUT_PROBE
 static uint8_t haven_input_read(void) {
@@ -50,30 +49,34 @@ static uint8_t haven_input_read(void) {
 
 void haven_input_init(void) {
     if (!input_map_match) return;
+
     s1_pin = hal_gpio_parse_pin("C2");
     s2_pin = hal_gpio_parse_pin("B5");
     if (s1_pin == HAL_INVALID_PIN || s2_pin == HAL_INVALID_PIN || s1_pin == s2_pin)
         return;
+
     // Observe only. No internal pull, no output driver and no relay configuration.
     hal_gpio_init(s1_pin, 1, HAL_GPIO_PULL_NONE);
     hal_gpio_init(s2_pin, 1, HAL_GPIO_PULL_NONE);
-    input_candidate = haven_input_read();
+    input_candidate   = haven_input_read();
     input_last_sample = hal_millis();
-    input_ready = 1;
+    input_ready       = 1;
 }
 
 void haven_input_poll(void) {
     if (!input_ready || (uint32_t)(hal_millis() - input_last_sample) < 20u)
         return;
+
     input_last_sample = hal_millis();
     uint8_t sample = haven_input_read();
     if (sample != input_candidate) {
-        input_candidate = sample;
+        input_candidate    = sample;
         input_stable_count = 1;
         return;
     }
     if (input_stable_count < 3) input_stable_count++;
     if (input_stable_count < 3 || sample == haven_input_levels) return;
+
     if (haven_input_levels != 0xff) {
         uint8_t changed = sample ^ haven_input_levels;
         if (changed & 1u) haven_input_s1_edges++;
@@ -81,4 +84,5 @@ void haven_input_poll(void) {
     }
     haven_input_levels = sample;
 }
+
 #endif
