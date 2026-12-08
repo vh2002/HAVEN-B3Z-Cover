@@ -147,6 +147,9 @@ TELINK_SOURCES := \
 ifeq ($(HAVEN_B3Z_DIAG),1)
     DEVICE_DEFS += -DHAVEN_B3Z_DIAG=1
     TELINK_SOURCES += haven_diag.c
+    ifeq ($(HAVEN_B3Z_INPUT_PROBE),1)
+        DEVICE_DEFS += -DHAVEN_B3Z_INPUT_PROBE=1
+    endif
 endif
 
 # Isolated motor-disconnected B3Z cover test only.
