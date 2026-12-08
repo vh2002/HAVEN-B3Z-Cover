@@ -267,6 +267,9 @@ void parse_config() {
             hal_gpio_pin_t open_pin  = hal_gpio_parse_pin(entry + 1);
             hal_gpio_pin_t close_pin = hal_gpio_parse_pin(entry + 3);
 
+            // Preload the inactive output latch before enabling either driver.
+            hal_gpio_write(open_pin, 0);
+            hal_gpio_write(close_pin, 0);
             hal_gpio_init(open_pin, 0, HAL_GPIO_PULL_NONE);
             hal_gpio_init(close_pin, 0, HAL_GPIO_PULL_NONE);
 
