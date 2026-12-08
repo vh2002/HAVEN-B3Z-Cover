@@ -16,7 +16,13 @@
 // Minimum time between relay state changes - protects relay contacts from
 // arc damage during locked rotor current (startup), and prevents mechanical
 // shock to motor/gears when reversing direction.
+#ifdef HAVEN_B3Z_COVER_BENCH
+#define RELAY_MIN_SWITCH_TIME_MS    1000
+#define HAVEN_COVER_ATTR_FLAG      ATTR_READONLY
+#else
 #define RELAY_MIN_SWITCH_TIME_MS    200
+#define HAVEN_COVER_ATTR_FLAG      ATTR_WRITABLE
+#endif
 
 // Extra duration appended to every move that targets a physical end position (fully open or
 // fully closed). Window covers drift over time when operated in a sub-range (e.g. 0–50%):
@@ -31,7 +37,11 @@
 // energized when position tracking is disabled. Long enough to accommodate even
 // very slow covers, and ensures the relay is eventually de-energized if the user
 // walks away without stopping the motor.
+#ifdef HAVEN_B3Z_COVER_BENCH
+#define MANUAL_MODE_TIMEOUT_MS    2000
+#else
 #define MANUAL_MODE_TIMEOUT_MS    300000
+#endif
 
 static zigbee_cover_cluster *      cover_cluster_by_endpoint[10];
 static zigbee_cover_cluster_config nv_config_buffer;
@@ -232,6 +242,10 @@ void cover_execute_action(zigbee_cover_cluster *cluster, cover_action_t action) 
         relay_off(cluster->open_relay);
         cluster->last_switch_time = hal_millis();
         cluster->moving           = ZCL_ATTR_WINDOW_COVERING_MOVING_STOPPED;
+#ifdef HAVEN_B3Z_COVER_BENCH
+        cluster->motor_position = MAX_MOTOR_POSITION / 2;
+        cluster->position = 50;
+#endif
         hal_zigbee_notify_attribute_changed(cluster->endpoint,
                                             ZCL_CLUSTER_WINDOW_COVERING,
                                             ZCL_ATTR_WINDOW_COVERING_MOVING);
@@ -312,6 +326,12 @@ void cover_auto_stop_handler(void *arg) {
 
     cover_execute_action(cluster, COVER_ACTION_STOP);
 
+#ifdef HAVEN_B3Z_COVER_BENCH
+    // Do not infer physical position during disconnected-load testing.
+    hal_tasks_unschedule(&cluster->delay_task);
+    cluster->pending_action = COVER_ACTION_NONE;
+    return;
+#endif
     // Snap exactly to target
     cluster->motor_position = cluster->target_motor_position;
 
@@ -357,6 +377,11 @@ void cover_dispatch_action(zigbee_cover_cluster *cluster, cover_action_t action)
         hal_tasks_unschedule(&cluster->delay_task);
         cluster->pending_action = COVER_ACTION_NONE;
 
+#ifdef HAVEN_B3Z_COVER_BENCH
+        // Bench STOP must immediately remove both outputs and queued commands.
+        cover_execute_action(cluster, COVER_ACTION_STOP);
+        return;
+#endif
         // If within the minimum switch time, delay the stop. Otherwise, stop immediately.
         if (elapsed < RELAY_MIN_SWITCH_TIME_MS) {
             cover_defer_action(cluster, COVER_ACTION_STOP, RELAY_MIN_SWITCH_TIME_MS - elapsed);
@@ -562,7 +587,12 @@ void cover_cluster_add_to_endpoint(zigbee_cover_cluster *cluster, hal_zigbee_end
     cover_cluster_by_endpoint[endpoint->endpoint] = cluster;
     cluster->endpoint = endpoint->endpoint;
     cover_cluster_init(cluster);
+#ifdef HAVEN_B3Z_COVER_BENCH
+    cluster->open_time = 0;
+    cluster->close_time = 0;
+#else
     cover_cluster_load_attrs_from_nv(cluster);
+#endif
 
     SETUP_ATTR(0,
                ZCL_ATTR_WINDOW_COVERING_TYPE,
@@ -582,27 +612,27 @@ void cover_cluster_add_to_endpoint(zigbee_cover_cluster *cluster, hal_zigbee_end
     SETUP_ATTR(3,
                ZCL_ATTR_WINDOW_COVERING_MOTOR_REVERSAL,
                ZCL_DATA_TYPE_BOOLEAN,
-               ATTR_WRITABLE,
+               HAVEN_COVER_ATTR_FLAG,
                cluster->motor_reversal);
     SETUP_ATTR(4,
                ZCL_ATTR_WINDOW_COVERING_OPEN_TIME,
                ZCL_DATA_TYPE_UINT16,
-               ATTR_WRITABLE,
+               HAVEN_COVER_ATTR_FLAG,
                cluster->open_time);
     SETUP_ATTR(5,
                ZCL_ATTR_WINDOW_COVERING_CLOSE_TIME,
                ZCL_DATA_TYPE_UINT16,
-               ATTR_WRITABLE,
+               HAVEN_COVER_ATTR_FLAG,
                cluster->close_time);
     SETUP_ATTR(6,
                ZCL_ATTR_WINDOW_COVERING_OPEN_DEADZONE,
                ZCL_DATA_TYPE_UINT16,
-               ATTR_WRITABLE,
+               HAVEN_COVER_ATTR_FLAG,
                cluster->open_deadzone);
     SETUP_ATTR(7,
                ZCL_ATTR_WINDOW_COVERING_CLOSED_DEADZONE,
                ZCL_DATA_TYPE_UINT16,
-               ATTR_WRITABLE,
+               HAVEN_COVER_ATTR_FLAG,
                cluster->closed_deadzone);
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_WINDOW_COVERING;
