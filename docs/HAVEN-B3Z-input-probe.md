@@ -32,3 +32,7 @@ Re-interview the exact test device after a verified OTA. On its developer consol
 ## Prepared read-only Zigbee2MQTT converter (not yet for deployment)
 
 The dedicated `zigbee2mqtt/converters/haven_b3z_input_probe.mjs` matches only model HAVEN-B3Z-INPUT-TEST and manufacturer aaifmpuq, not stock, v131 or v132. It preserves the three existing factory diagnostics and exposes `input_levels` (both_low, s1_high, s2_high, both_high, unavailable), `s1_edges` and `s2_edges`. No switch, cover, relay or write handler is added. Use the per-property Get controls after an approved isolated flash and re-interview; these are on-demand reads, not automatic reports. The counters count both stable transitions, not presses, and reset at reboot. The compatibility workflow uses the same pinned dependencies as the earlier Z2M 2.14.4 converter. Actual device reads are still unverified. No OTA packaging or electrical gate change is included.
+
+## Local switch follow-up
+
+See [HAVEN-B3Z-wall-switch-requirements.md](HAVEN-B3Z-wall-switch-requirements.md) for user-confirmed momentary STOP semantics, conflict-release dead time, independent reversal settings and acceptance cases. This does not enable local commands or change the OTA gate.
