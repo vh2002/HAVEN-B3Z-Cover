@@ -13,6 +13,8 @@
 #include <stddef.h>
 #ifdef HAVEN_B3Z_DIAG
 #include "telink/haven_diag.h"
+#endif
+#if defined(HAVEN_B3Z_DIAG) || defined(HAVEN_B3Z_COVER_BENCH)
 #define HAVEN_BASIC_ATTR_FLAG    ATTR_READONLY
 #else
 #define HAVEN_BASIC_ATTR_FLAG    ATTR_WRITABLE
@@ -38,7 +40,7 @@ void basic_cluster_store_attrs_to_nv();
 void basic_cluster_load_attrs_from_nv();
 
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
-#ifdef HAVEN_B3Z_DIAG
+#if defined(HAVEN_B3Z_DIAG) || defined(HAVEN_B3Z_COVER_BENCH)
     (void)attribute_id;
     return;
 #endif
