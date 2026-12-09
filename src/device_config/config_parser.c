@@ -26,6 +26,7 @@
 #ifdef HAVEN_B3Z_WALL_BENCH
 #include "telink/haven_diag.h"
 void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint);
+
 #endif
 
 // Forward declarations
