@@ -63,6 +63,16 @@ void haven_input_init(void) {
     input_ready       = 1;
 }
 
+static uint8_t haven_input_required_samples(uint8_t raw) {
+#ifdef HAVEN_B3Z_TIMING_BENCH
+    // Stronger release filter; retain prompt response to valid presses.
+    if (raw == 3u) return 4;
+#else
+    (void)raw;
+#endif
+    return 3;
+}
+
 void haven_input_poll(void) {
     if (!input_ready || (uint32_t)(hal_millis() - input_last_sample) < 20u)
         return;
@@ -74,8 +84,9 @@ void haven_input_poll(void) {
         input_stable_count = 1;
         return;
     }
-    if (input_stable_count < 3) input_stable_count++;
-    if (input_stable_count < 3 || sample == haven_input_levels) return;
+    uint8_t required = haven_input_required_samples(sample);
+    if (input_stable_count < required) input_stable_count++;
+    if (input_stable_count < required || sample == haven_input_levels) return;
 
     if (haven_input_levels != 0xff) {
         uint8_t changed = sample ^ haven_input_levels;
@@ -94,7 +105,7 @@ uint8_t haven_input_raw_levels(void) {
 
 bool haven_input_confirmed(uint8_t raw) {
     return input_ready && raw <= 3 && raw == input_candidate &&
-           raw == haven_input_levels && input_stable_count >= 3;
+           raw == haven_input_levels && input_stable_count >= haven_input_required_samples(raw);
 }
 
 #include "../../experiments/haven_wall_arbiter.c"

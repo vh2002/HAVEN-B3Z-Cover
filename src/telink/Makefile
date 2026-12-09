@@ -166,6 +166,14 @@ ifeq ($(HAVEN_B3Z_WALL_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_WALL_BENCH=1
 endif
 
+# Timing-only variant of the combined wall/remote bench, never a production profile.
+ifeq ($(HAVEN_B3Z_TIMING_BENCH),1)
+    ifneq ($(HAVEN_B3Z_WALL_BENCH),1)
+        $(error HAVEN timing bench requires WALL_BENCH=1)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_TIMING_BENCH=1
+endif
+
 # Isolated motor-disconnected B3Z cover test only.
 ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1

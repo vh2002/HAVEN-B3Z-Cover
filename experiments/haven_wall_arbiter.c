@@ -1,6 +1,10 @@
 #include "haven_wall_arbiter.h"
 
+#ifdef HAVEN_B3Z_TIMING_BENCH
+#define DEAD_MS 500u
+#else
 #define DEAD_MS 1000u
+#endif
 #define RUN_MS 2000u
 
 void hw_init(hw_arbiter *a, uint32_t now) {

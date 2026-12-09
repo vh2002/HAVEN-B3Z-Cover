@@ -1,0 +1,31 @@
+{
+  "firmware": "0.2.2 / 134",
+  "source_commit": "12dc0b551ec6e81d186050a97500b9918dea251a",
+  "device": "Küche - Rolladen",
+  "date": "2026-12-09",
+  "report": "user-confirmed functional observations",
+  "tests": {
+    "W01": "PASS",
+    "W02": "PASS",
+    "W03": "PASS",
+    "W04": "PASS",
+    "W05": "PASS",
+    "W06": "PASS",
+    "W07": "PASS",
+    "W08": "PASS",
+    "W09": "PASS",
+    "W10": "PASS",
+    "W11": "PASS",
+    "W12": "PASS"
+  },
+  "observations": {
+    "s1": "works reliably",
+    "s2": "occasional no response or rapid double click on incomplete quick presses; user identified mechanically binding rocker faceplate, reseated it, then reported normal behavior",
+    "edge_example": "S1=40, S2=72 -> 74",
+    "dual_press": "mechanically prevented; not physically tested",
+    "dead_time": "user explicitly requested 500 ms timing trial and stronger debounce"
+  },
+  "electrical_contact_timing_v134_verified": false,
+  "remote_interaction_v134_physical_verified": false,
+  "production_release": false
+}
