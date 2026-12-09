@@ -3,7 +3,6 @@
 #include <stdint.h>
 #ifdef HAVEN_B3Z_WALL_BENCH
 #include <stdbool.h>
-#include "hal/zigbee.h"
 #endif
 #define HAVEN_DIAG_FIELD_COUNT    19
 extern uint32_t haven_diag_flash_size;
@@ -25,7 +24,7 @@ uint8_t haven_input_raw_levels(void);
 bool haven_input_confirmed(uint8_t raw);
 void haven_wall_init(void);
 void haven_wall_poll(void);
-void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint);
+
 #endif
 
 #endif
