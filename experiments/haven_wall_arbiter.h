@@ -1,0 +1,22 @@
+#ifndef HAVEN_WALL_ARBITER_H
+#define HAVEN_WALL_ARBITER_H
+#include <stdbool.h>
+#include <stdint.h>
+
+/* Logical commands, never GPIO values. Host-only bench model. */
+typedef enum { HW_IDLE, HW_UP, HW_DOWN, HW_STOP } hw_cmd;
+typedef struct {
+    hw_cmd moving, pending;
+    uint32_t off_since, started;
+    uint8_t previous;
+    bool armed, conflict, conditional, switch_reverse, motor_reverse;
+} hw_arbiter;
+void hw_init(hw_arbiter *a, uint32_t now);
+/* One stable atomic input snapshot: bit 0 PC2, bit 1 PB5, 1=HIGH.
+ * Feed HW_STOP for remote stop, HW_IDLE for no remote command.
+ * Call with monotonic modulo-32-bit time, even without input changes.
+ * This is a host-only model; no GPIO, Zigbee, NVM or scheduler integration. */
+void hw_step(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote);
+bool hw_configure(hw_arbiter *a, bool switch_reverse, bool motor_reverse);
+uint8_t hw_output_mask(const hw_arbiter *a);
+#endif

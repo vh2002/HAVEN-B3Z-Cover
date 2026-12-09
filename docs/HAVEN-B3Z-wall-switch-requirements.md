@@ -56,3 +56,23 @@ Before releasing build 133, record the exact single isolated unit, no load/motor
 Schellenberg MAXI STANDARD 10 Nm (manufacturer article 20610) in all other rooms; MAXI STANDARD 15 Nm (20615) in living room and bedroom. Manufacturer specifications list 112 W / 0.49 A and 133 W / 0.60 A respectively, 230 V AC, 15 rpm, mechanical end limits and 4 min short-time duty. Manufacturer safety instructions require at least 20 min cooling after thermal trip. Set each shutter travel time independently; do not infer position from torque or nominal rpm. Retain 1000 ms as a bench-test dead time only; exact manufacturer minimum reversal interval not verified. Before motor connection verify actual relay motor/inductive rating including starting current, motor-specific requirements, and measured electrical break-before-make. Do not equate nameplate current with starting or contact switching current.
 
 Sources: https://www.schellenberg.de/rollladenantriebe/rollladenmotoren/rollladenmotoren-standard/20615/ ; https://schellenberg-shop.de/rollladenantriebe/rollladenmotoren/rohrmotoren-standard/ ; https://www.schellenberg.de/fileadmin/Products/DE/All_Products/20615/sicherheitshinweise-20615-mta2.pdf (German page 6).
+
+## v133 actual device results (2026-12-09)
+
+OTA 132 -> 133 succeeded, software build 0.2.1, model HAVEN-B3Z-INPUT-TEST, one endpoint with Basic server and OTA client. User-reported read-only test:
+
+| Physical switch | Raw mask | PC2 edges | PB5 edges |
+|---|---:|---:|---:|
+| Released | 3 | 0 | 0 |
+| UP pressed | 1 | 0 | 1 |
+| UP released | 3 | 0 | 2 |
+| DOWN pressed | 2 | 1 | 2 |
+| DOWN released | 3 | 2 | 2 |
+| Both pressed | Not physically testable | — | — |
+| Released | 3 | 2 | 2 |
+
+Both inputs active low. PB5 = physical UP (bit 1), PC2 = physical DOWN (bit 0). Keep input reversal independent of output reversal. Existing rocker mechanically prevents simultaneous press; user explicitly requires software conflict handling retained for mechanical interlock failure/aging. Do not defeat the mechanical interlock to test. No physical both-pressed observation claimed.
+
+## Next implementation step: host-only arbiter
+
+`experiments/haven_wall_arbiter.{h,c}` is a separately testable candidate state machine with no GPIO, Zigbee, scheduler, flash or NVM integration. Inputs are already debounced atomic snapshots. It models immediate local STOP, conflict suppression, conditional release requests, latched single-press requests, STOP priority, 1000 ms from last OFF, 2000 ms maximum bench pulse, startup arming and independent logical reversals. Outputs are symbolic only (bit 0 UP relay, bit 1 DOWN relay). Host test `tests/test_haven_wall_arbiter.py` compiles the model and C assertions for the listed scenarios. Actual firmware integration still needs a single arbiter for every local/remote path, atomic sampling/debounce and raw conflict handling, scheduler/timeout regression, persistent settings later, and electrical validation. No target build or OTA for v134 is enabled by these files. Existing v132/v133 targets unchanged.
