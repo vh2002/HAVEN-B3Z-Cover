@@ -23,6 +23,9 @@
 #include "hal/system.h"
 #include "hal/zigbee.h"
 #include "hal/zigbee_ota.h"
+#ifdef HAVEN_B3Z_WALL_BENCH
+#include "telink/haven_diag.h"
+#endif
 
 // Forward declarations
 void peripherals_init(void);
@@ -393,6 +396,9 @@ void parse_config() {
                                       &endpoints[cover_base + index]);
     }
 
+#ifdef HAVEN_B3Z_WALL_BENCH
+    haven_wall_add_to_endpoint(&endpoints[0]);
+#endif
     hal_zigbee_init(endpoints, total_endpoints);
     while (cursor != (char *)device_config_str.data) {
         cursor--;

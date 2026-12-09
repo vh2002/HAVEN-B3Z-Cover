@@ -20,7 +20,9 @@ static void zigbee_on_attr_change(uint8_t endpoint, uint16_t cluster_id,
     } else if (cluster_id == ZCL_CLUSTER_ON_OFF) {
         relay_cluster_callback_attr_write_trampoline(endpoint, attribute_id);
     } else if (cluster_id == ZCL_CLUSTER_WINDOW_COVERING) {
+#ifndef HAVEN_B3Z_WALL_BENCH
         cover_cluster_callback_attr_write_trampoline(endpoint, attribute_id);
+#endif
     }
 #ifdef END_DEVICE
     else if (cluster_id == ZCL_CLUSTER_POLL_CONTROL) {

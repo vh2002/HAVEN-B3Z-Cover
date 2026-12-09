@@ -30,7 +30,7 @@ bool hw_configure(hw_arbiter *a, bool switch_reverse, bool motor_reverse) {
     a->motor_reverse = motor_reverse;
     return true;
 }
-void hw_step(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote) {
+void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start) {
     if (raw_levels > 3u) {
         stop(a, now);
         a->armed = false;
@@ -85,13 +85,16 @@ void hw_step(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote) {
             request(a, remote, false);
         }
     }
-    if (a->moving == HW_IDLE && a->pending != HW_IDLE &&
+    if (allow_start && a->moving == HW_IDLE && a->pending != HW_IDLE &&
         (uint32_t)(now - a->off_since) >= DEAD_MS) {
         a->moving = a->pending;
         a->pending = HW_IDLE;
         a->conditional = false;
         a->started = now;
     }
+}
+void hw_step(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote) {
+    hw_step_guarded(a, now, raw_levels, remote, true);
 }
 uint8_t hw_output_mask(const hw_arbiter *a) {
     if (!a->armed || a->conflict || a->moving == HW_IDLE) return 0u;

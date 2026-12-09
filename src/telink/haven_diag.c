@@ -86,3 +86,17 @@ void haven_input_poll(void) {
 }
 
 #endif
+
+#ifdef HAVEN_B3Z_WALL_BENCH
+uint8_t haven_input_raw_levels(void) {
+    return input_ready ? haven_input_read() : 0xff;
+}
+
+bool haven_input_confirmed(uint8_t raw) {
+    return input_ready && raw <= 3 && raw == input_candidate &&
+           raw == haven_input_levels && input_stable_count >= 3;
+}
+
+#include "../../experiments/haven_wall_arbiter.c"
+#include "../../experiments/haven_wall_bench.c"
+#endif

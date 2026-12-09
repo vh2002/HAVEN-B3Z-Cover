@@ -64,6 +64,9 @@ int real_main(startup_state_e state) {
 #ifdef HAVEN_B3Z_INPUT_PROBE
         haven_input_init();
 #endif
+#ifdef HAVEN_B3Z_WALL_BENCH
+        haven_wall_init();
+#endif
     }
 #ifdef ZB_ED_ROLE
     else {
@@ -96,6 +99,9 @@ int real_main(startup_state_e state) {
         app_task();
 #ifdef HAVEN_B3Z_INPUT_PROBE
         haven_input_poll();
+#endif
+#ifdef HAVEN_B3Z_WALL_BENCH
+        haven_wall_poll();
 #endif
         drv_wd_clear();
         report_handler();

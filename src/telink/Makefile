@@ -152,6 +152,20 @@ ifeq ($(HAVEN_B3Z_DIAG),1)
     endif
 endif
 
+# Combined wall/remote bench: use the diagnostic fixed map and input gate.
+ifeq ($(HAVEN_B3Z_WALL_BENCH),1)
+    ifneq ($(HAVEN_B3Z_DIAG)$(HAVEN_B3Z_INPUT_PROBE),11)
+        $(error HAVEN wall bench requires DIAG=1 and INPUT_PROBE=1)
+    endif
+    ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
+        $(error HAVEN wall bench and old cover bench are mutually exclusive)
+    endif
+    ifneq ($(DEVICE_TYPE),router)
+        $(error HAVEN wall bench requires router build)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_WALL_BENCH=1
+endif
+
 # Isolated motor-disconnected B3Z cover test only.
 ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1
