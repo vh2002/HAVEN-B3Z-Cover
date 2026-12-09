@@ -1,0 +1,127 @@
+name: HAVEN B3Z v134 isolated wall bench OTA
+on:
+  push:
+    branches: [b3z-input-probe]
+    paths:
+      - 'docs/test-results/HAVEN-B3Z-v134-bench-request.json'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y make python3 python3-pytest uncrustify
+      - run: find src -name '*.c' -o -name '*.h' | xargs uncrustify -c uncrustify.cfg --check
+      - run: make tests
+  legacy-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest
+      - run: make -C src/stub build HAVEN_B3Z_COVER_BENCH=1
+      - run: HAVEN_B3Z_BENCH_TEST=1 python -m pytest tests/test_haven_cover_bench.py -v
+  package:
+    runs-on: ubuntu-latest
+    needs: [checks, legacy-bench]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify source and isolated bench prerequisites
+        run: |
+          test "$GITHUB_REF" = refs/heads/b3z-input-probe
+          git diff --exit-code be1d038c561ab0f4530a51e99d7084d85d07c254 HEAD -- src experiments tests zigbee2mqtt Makefile uncrustify.cfg
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          a = json.loads(Path('docs/test-results/HAVEN-B3Z-v132-operator-attestation.json').read_text())
+          r = json.loads(Path('docs/test-results/HAVEN-B3Z-v134-bench-request.json').read_text())
+          for key in ('fixture_prerequisites_confirmed', 'no_output_overlap',
+                      'dead_time_both_directions', 'stop_timeout_restart_ok',
+                      'stop_cancels_pending_motion'):
+              assert a[key] is True, key
+          assert a['approximate_minimum_off_interval_ms'] == 1000
+          assert a['production_release'] is False
+          assert r['reviewed_source'] == 'be1d038c561ab0f4530a51e99d7084d85d07c254'
+          assert r['v133_ota_and_input_mapping_confirmed'] is True
+          assert (r['raw_idle'], r['raw_up'], r['raw_down']) == (3, 1, 2)
+          assert r['active_low'] is True
+          assert r['v134_hardware_verified'] is False
+          assert r['production_release'] is False
+          PY
+      - run: make -C src/telink tools/sdk
+      - run: make -C src/telink tools/toolchain
+      - name: Compile v134 motor-disconnected candidate
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 HAVEN_B3Z_WALL_BENCH=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=0.2.2 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-WALL-TEST;' IMAGE_TYPE=48000 FILE_VERSION=134
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify read-only converter
+        run: |
+          mkdir -p /tmp/haven-wall-z2m
+          cp zigbee2mqtt/converters/haven_b3z_wall_bench.mjs /tmp/haven-wall-z2m/
+          cd /tmp/haven-wall-z2m
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact zigbee-herdsman-converters@26.139.0 zigbee-herdsman@11.3.0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import definition from './haven_b3z_wall_bench.mjs';
+          assert.deepEqual(definition.fingerprint, [{modelID:'HAVEN-B3Z-WALL-TEST', manufacturerName:'aaifmpuq'}]);
+          assert.equal(definition.extend.length, 7);
+          for (const ext of definition.extend) {
+            assert.equal(ext.exposes.length, 1);
+            assert.equal(ext.exposes[0].access, 5);
+            assert.equal(ext.toZigbee.length, 1);
+            assert.equal(typeof ext.toZigbee[0].convertGet, 'function');
+            assert.equal(ext.toZigbee[0].convertSet, undefined);
+          }
+          JS
+      - name: Verify temporary custom-to-custom OTA container
+        run: |
+          python3 -m venv /tmp/haven-wall-venv
+          /tmp/haven-wall-venv/bin/pip install click==8.1.3
+          /tmp/haven-wall-venv/bin/python src/telink/make_ota.py create-ota --manufacturer-id 4417 --image-type 48000 --file-version 134 build/telink/bin/tlc_switch.bin /tmp/haven-wall-test.ota
+          python3 - <<'PY'
+          import struct, binascii
+          from pathlib import Path
+          image = Path('/tmp/haven-wall-test.ota').read_bytes()
+          h = struct.unpack_from('<I5HIH32sI', image)
+          assert h[:8] == (0x0BEEF11E, 0x100, 56, 0, 4417, 48000, 134, 2)
+          assert h[-1] == len(image)
+          tag, length = struct.unpack_from('<HI', image, 56)
+          payload = image[62:]
+          assert tag == 0 and length == len(payload)
+          assert len(payload) <= 0x40000
+          assert payload[6:8] == bytes((0x5d, 0x02))
+          assert payload[8:12] == b'KNLT'
+          assert struct.unpack_from('<I', payload, 24)[0] == len(payload)
+          assert struct.unpack_from('<I', payload, len(payload)-4)[0] == (binascii.crc32(payload[:-4]) ^ 0xffffffff)
+          print("Wall bench custom OTA envelope validated. Bytes:", len(image))
+          PY
+      - name: Assemble single-module disconnected-load test package
+        run: |
+          mkdir -p /tmp/haven-wall-package
+          cp /tmp/haven-wall-test.ota /tmp/haven-wall-package/HAVEN-B3Z-WALL-TEST-v134.zigbee
+          cp zigbee2mqtt/converters/haven_b3z_wall_bench.mjs /tmp/haven-wall-package/
+          cp docs/HAVEN-B3Z-wall-switch-requirements.md /tmp/haven-wall-package/TEST-PROCEDURE.md
+          cp docs/test-results/HAVEN-B3Z-v132-operator-attestation.json /tmp/haven-wall-package/
+          cp docs/test-results/HAVEN-B3Z-v134-bench-request.json /tmp/haven-wall-package/
+          cd /tmp/haven-wall-package
+          sha256sum HAVEN-B3Z-WALL-TEST-v134.zigbee > SHA256SUMS
+          sha512sum HAVEN-B3Z-WALL-TEST-v134.zigbee > SHA512SUMS
+          echo "$GITHUB_SHA" > SOURCE-COMMIT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HAVEN-B3Z-WALL-v0.2.2-BENCH-ONLY
+          path: /tmp/haven-wall-package/
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        run: rm -rf build/telink /tmp/haven-wall-z2m /tmp/haven-wall-venv /tmp/haven-wall-test.ota /tmp/haven-wall-package

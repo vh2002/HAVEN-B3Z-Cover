@@ -97,3 +97,7 @@ Do not defeat the mechanical interlock. Keep the existing single test unit enclo
 8. Confirm the 2 s maximum software pulse, minimum measured OFF interval, and no overlapping electrical outputs. Note software loop latency and actual relay contact behavior separately. The both-pressed failure is simulated by host tests only; no physical interlock bypass.
 
 Use the read-only converter `haven_b3z_wall_bench.mjs`, not the v133 input-only fingerprint. Diagnostics describe requested motion, not physical position or electrical feedback. This compile-only stage does not change the OTA release gate or enable calibration, persistent settings, or motor use.
+
+## Gated v134 bench package preparation
+
+The separate one-request OTA workflow is triggered by the recorded v134 bench request. It checks the fixed reviewed source revision, prior user-confirmed isolated fixture and v132 measurement record (historical only), v133 input results, formatting, full host tests, legacy bench regression, v134 target compile, pinned converter compatibility and OTA container/CRC before uploading. The Makefile experimental OTA guard and compile-only workflows are unchanged. Expected file HAVEN-B3Z-WALL-TEST-v134.zigbee, custom manufacturer 4417, image type 48000, version 134, update from installed 133 only. This package is a candidate for the existing last-free single-module bench, not an electrical pass or production release. The v134 physical acceptance procedure above still applies. No global OTA index, no rollout, no connected motor.

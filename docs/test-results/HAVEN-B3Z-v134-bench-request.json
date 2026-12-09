@@ -1,0 +1,14 @@
+{
+  "scope": "one existing enclosed motor-disconnected B3Z test unit only",
+  "reviewed_source": "be1d038c561ab0f4530a51e99d7084d85d07c254",
+  "previous_fixture_attestation": "HAVEN-B3Z-v132-operator-attestation.json",
+  "v133_ota_and_input_mapping_confirmed": true,
+  "raw_idle": 3,
+  "raw_up": 1,
+  "raw_down": 2,
+  "active_low": true,
+  "physical_dual_press": "mechanically prevented; host simulation only",
+  "request": "Continue v134 integration and isolated bench preparation",
+  "v134_hardware_verified": false,
+  "production_release": false
+}
