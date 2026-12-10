@@ -1,0 +1,11 @@
+{
+  "reviewed_source": "c0adb4f8ada30d335a81af1e2f2def1a0c06ce0b",
+  "scope": "existing isolated single unit, motor and loads disconnected",
+  "dead_time_ms": 500,
+  "press_samples": 3,
+  "release_samples": 4,
+  "virtual_up_ms": 1500,
+  "virtual_down_ms": 1800,
+  "v136_hardware_verified": false,
+  "production_release": false
+}

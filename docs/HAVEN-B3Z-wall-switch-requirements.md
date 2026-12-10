@@ -117,3 +117,24 @@ User explicitly requests reduced dead time and a trial of stronger debounce. Kee
 The user reports the v135 timing trial works perfectly on 2026-12-10. No individual electrical measurements or new motor approval supplied. Preserve v135 timing and behavior as a tested functional baseline (500 ms remains isolated-bench only).
 
 v136 / 0.2.4 adds a separate compile-only virtual position profile HAVEN_B3Z_POSITION_BENCH, requiring the existing timing profile and 2 s pulse cap. New model HAVEN-B3Z-POS-TEST; read-only simulated_position (Window Covering custom attribute 0xff06, 0–100, 255 unknown). Never expose it as actual motor position. Uses separate virtual AUF 1500 ms / AB 1800 ms travel times, not real shutter settings. The pure position core supports separate validated durations, explicit endpoint reference, 0.01% internal resolution, unsigned timer wrap, estimate from commanded output-on duration only; no automatic physical reference on unknown. The bench adapter explicitly simulates an endpoint reference after a full uninterrupted virtual stroke. No persistent estimate on reset. Standard percentage command payload interpreted as 0 closed/100 open for this custom bench; actual HA/Z2M mapping will be verified separately. Intermediate targets accepted only from known stable released idle; STOP always supersedes, new remote direction/target requests while a target is active are rejected, local press still stops/cancels, conflict protection remains. The GPIO arbiter remains sole output owner. Actual position calibration, configurable per-device times and independent persistent reversals are future work. No motor-connected use or OTA yet; software test and target compilation first.
+
+### v136 virtual position bench acceptance
+
+After the gated OTA workflow passes, install only on the already documented single enclosed test module with motor and other loads disconnected, independent monitoring and HA automations disabled. No global OTA index. Use the new exact fingerprint converter `haven_b3z_position_bench.mjs`, not the v135 wall converter. OTA custom manufacturer 4417, image type 48000, file version 136, software 0.2.4; from installed 135. Read the read-only `simulated_position` attribute after each step; it is a simulation, not physical feedback. Endpoint 1, cluster 0x0102. UP=0x00, DOWN=0x01, STOP=0x02, percentage=0x05 (one uint8 payload interpreted by this bench as 0 closed/100 open). Use the Z2M developer console for explicit commands; no normal cover controls in the diagnostic converter.
+
+| Test | Command / observation | Expected |
+|---|---|---|
+| P01 | Reboot, both released | Both relays off; position 255 (unknown) |
+| P02 | Percentage 50 before reference | Denied; no relay |
+| P03 | DOWN, uninterrupted 2 s pulse | DOWN only, then off; simulated 0% |
+| P04 | Target 50% from 0% | UP approximately 750 ms after dead time; 50% estimate |
+| P05 | Target 25% from 50% | DOWN approximately 450 ms; 25% estimate |
+| P06 | Target 75%, STOP during queued period | No delayed movement; position unchanged |
+| P07 | Target 75%, STOP while moving | Immediate commanded off; estimate reflects elapsed time, not target |
+| P08 | New valid local press during active target | STOP, no automatic restart |
+| P09 | UP then DOWN as ordinary full commands | 2 s pulse cap, 500 ms commanded off interval, no overlap |
+| P10 | Restart after known position | Unknown again, no movement |
+| P11 | Attempt new target while moving | Denied; original target remains active unless STOP |
+| P12 | Repeat representative v135 local tests | Existing timing and debounce behavior retained |
+
+Target pulse lengths are nominal model values; actual task-loop and contact timing must be measured independently. A completed full virtual stroke simulates the reference; it does not validate any real shutter endpoint or motor suitability. The prior 500 ms timing observation is functional only, not a confirmed motor reversal interval. No real calibration, persistent settings, or motor connection authorized. Packaging requires regression tests, legacy bench regression, formatter, target compilation, converter checks and OTA envelope/CRC verification.
