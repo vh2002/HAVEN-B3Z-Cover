@@ -7,6 +7,9 @@
 #include "hal/timer.h"
 #include "hal/zigbee.h"
 #include "zigbee/consts.h"
+#ifdef HAVEN_B3Z_POSITION_BENCH
+#include "haven_position.h"
+#endif
 
 static hw_arbiter wall;
 static hal_gpio_pin_t wall_up_pin, wall_down_pin;
@@ -14,6 +17,23 @@ static bool wall_ready, raw_conflict, stable_conflict;
 static uint8_t applied_mask;
 static uint8_t commanded_motion;
 static uint8_t cover_type;
+
+#ifdef HAVEN_B3Z_POSITION_BENCH
+/* Virtual stroke times only; not motor calibration. */
+#define HP_BENCH_UP_MS 1500u
+#define HP_BENCH_DOWN_MS 1800u
+static hp_position position_model;
+static uint8_t simulated_position = HP_UNKNOWN;
+static uint8_t target_percent;
+static bool target_active;
+
+static void wall_publish_position(void) {
+    uint8_t p = hp_percent(&position_model);
+    if (p == simulated_position) return;
+    simulated_position = p;
+    hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, 0xff06);
+}
+#endif
 
 static void wall_apply(void) {
     uint8_t next = hw_output_mask(&wall);
@@ -26,10 +46,28 @@ static void wall_apply(void) {
     hal_gpio_clear(wall_up_pin);
     hal_gpio_clear(wall_down_pin);
     if (applied_mask) wall.off_since = hal_millis();
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    if (applied_mask) {
+        uint32_t off = wall.off_since;
+        hw_cmd direction = position_model.moving;
+        uint32_t elapsed = off - position_model.started;
+        uint32_t travel = direction == HW_UP ? position_model.up_ms : position_model.down_ms;
+        hp_end(&position_model, off);
+        /* In the virtual bench only, a completed full commanded stroke
+           is a simulated reference. This is not end-switch feedback. */
+        if (!target_active && direction != HW_IDLE && elapsed >= travel)
+            (void)hp_reference(&position_model, direction == HW_UP ? 100 : 0);
+        target_active = false;
+    }
+#endif
     if (next == 1) hal_gpio_set(wall_up_pin);
     if (next == 2) hal_gpio_set(wall_down_pin);
     applied_mask = next;
     if (next) wall.started = hal_millis();
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    if (next) hp_begin(&position_model, wall.moving, wall.started);
+    wall_publish_position();
+#endif
     commanded_motion = next ? (uint8_t)wall.moving : 0;
     hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING,
                                        ZCL_ATTR_WINDOW_COVERING_MOVING);
@@ -47,6 +85,11 @@ void haven_wall_init(void) {
     hal_gpio_init(wall_up_pin, 0, HAL_GPIO_PULL_NONE);
     hal_gpio_init(wall_down_pin, 0, HAL_GPIO_PULL_NONE);
     hw_init(&wall, hal_millis());
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    (void)hp_init(&position_model, HP_BENCH_UP_MS, HP_BENCH_DOWN_MS);
+    simulated_position = HP_UNKNOWN;
+    target_active = false;
+#endif
     wall_ready = true;
 }
 
@@ -57,6 +100,11 @@ static bool wall_step(hw_cmd remote) {
     bool confirmed = haven_input_confirmed(raw);
     uint32_t now = hal_millis();
     bool accepted = false;
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    hp_update(&position_model, now);
+    if (target_active && wall.moving != HW_IDLE && hp_reached(&position_model, target_percent))
+        remote = HW_STOP;
+#endif
     if (raw > 3 || (remote == HW_STOP && (!confirmed || raw == 0))) {
         /* STOP during uncertain input/conflict requires rearming by release. */
         hw_step_guarded(&wall, now, 255, HW_STOP, false);
@@ -87,6 +135,10 @@ static bool wall_step(hw_cmd remote) {
         hw_step_guarded(&wall, now, raw, remote, true);
     }
     wall_apply();
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    if (wall.moving == HW_IDLE && wall.pending == HW_IDLE) target_active = false;
+    wall_publish_position();
+#endif
     return remote == HW_STOP || accepted;
 }
 
@@ -97,8 +149,10 @@ void haven_wall_poll(void) {
 static hal_zigbee_cmd_result_t wall_command(uint8_t endpoint, uint16_t cluster,
                                             uint8_t command, void *payload,
                                             uint16_t length) {
+#ifndef HAVEN_B3Z_POSITION_BENCH
     (void)payload;
     (void)length;
+#endif
     if (endpoint != 1 || cluster != ZCL_CLUSTER_WINDOW_COVERING)
         return HAL_ZIGBEE_CMD_SKIPPED;
     hw_cmd request;
@@ -106,9 +160,41 @@ static hal_zigbee_cmd_result_t wall_command(uint8_t endpoint, uint16_t cluster,
     case ZCL_CMD_WINDOW_COVERING_UP_OPEN: request = HW_UP; break;
     case ZCL_CMD_WINDOW_COVERING_DOWN_CLOSE: request = HW_DOWN; break;
     case ZCL_CMD_WINDOW_COVERING_STOP: request = HW_STOP; break;
-    case ZCL_CMD_WINDOW_COVERING_GO_TO_LIFT_PERCENTAGE: return HAL_ZIGBEE_ACTION_DENIED;
+    case ZCL_CMD_WINDOW_COVERING_GO_TO_LIFT_PERCENTAGE:
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    {
+        if (!payload || length != 1) return HAL_ZIGBEE_MALFORMED_COMMAND;
+        uint8_t target = *(uint8_t *)payload;
+        if (target > 100) return HAL_ZIGBEE_INVALID_VALUE;
+        /* For this isolated trial, accept targets only from stable released
+           idle. No replacing an active or queued movement. */
+        if (!wall_ready || !wall.armed || wall.moving != HW_IDLE ||
+            wall.pending != HW_IDLE || raw_conflict || target_active ||
+            haven_input_raw_levels() != 3 || !haven_input_confirmed(3))
+            return HAL_ZIGBEE_ACTION_DENIED;
+        uint32_t duration;
+        if (!hp_plan(&position_model, target, &request, &duration))
+            return HAL_ZIGBEE_ACTION_DENIED;
+        if (request == HW_IDLE) return HAL_ZIGBEE_CMD_PROCESSED;
+        if (duration > RUN_MS) return HAL_ZIGBEE_ACTION_DENIED;
+        target_percent = target;
+        target_active = true;
+        if (!wall_step(request) || (wall.moving == HW_IDLE && wall.pending == HW_IDLE)) {
+            target_active = false;
+            return HAL_ZIGBEE_ACTION_DENIED;
+        }
+        return HAL_ZIGBEE_CMD_PROCESSED;
+    }
+#else
+        return HAL_ZIGBEE_ACTION_DENIED;
+#endif
     default: return HAL_ZIGBEE_CMD_SKIPPED;
     }
+#ifdef HAVEN_B3Z_POSITION_BENCH
+    /* STOP always available. New remote direction commands cannot silently
+       replace the target with a full pulse; stop first for this trial. */
+    if (target_active && request != HW_STOP) return HAL_ZIGBEE_ACTION_DENIED;
+#endif
     return wall_step(request) ? HAL_ZIGBEE_CMD_PROCESSED : HAL_ZIGBEE_ACTION_DENIED;
 }
 
@@ -116,11 +202,14 @@ void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
     static hal_zigbee_attribute attrs[] = {
         {ZCL_ATTR_WINDOW_COVERING_TYPE, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &cover_type},
         {ZCL_ATTR_WINDOW_COVERING_MOVING, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &commanded_motion},
+#ifdef HAVEN_B3Z_POSITION_BENCH
+        {0xff06, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &simulated_position},
+#endif
     };
     endpoint->clusters[endpoint->cluster_count++] = (hal_zigbee_cluster){
         .cluster_id = ZCL_CLUSTER_WINDOW_COVERING,
         .is_server = 1,
-        .attribute_count = 2,
+        .attribute_count = sizeof(attrs) / sizeof(attrs[0]),
         .attributes = attrs,
         .cmd_callback = wall_command,
     };

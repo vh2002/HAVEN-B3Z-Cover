@@ -1,0 +1,13 @@
+{
+  "firmware": "0.2.3 / 135",
+  "source_commit": "f428a2f519854f3589897239c982ba9e19d31341",
+  "date": "2026-12-10",
+  "operator_report": "Perfekt funktioniert.",
+  "functional_result": "user reports success with timing trial",
+  "dead_time_ms": 500,
+  "press_samples": 3,
+  "release_samples": 4,
+  "individual_checks_not_supplied": true,
+  "electrical_500ms_contact_timing_not_verified": true,
+  "production_release": false
+}
