@@ -24,6 +24,7 @@ uint8_t haven_input_raw_levels(void);
 bool haven_input_confirmed(uint8_t raw);
 void haven_wall_init(void);
 void haven_wall_poll(void);
+
 #ifdef HAVEN_B3Z_CALIBRATION_BENCH
 void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr);
 
