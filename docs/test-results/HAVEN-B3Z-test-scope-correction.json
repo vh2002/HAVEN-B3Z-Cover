@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-11",
+  "operator_report": "Ich bin seit dem ersten v131 Test-Build mit angeschlossenem Motor am fahrne und es funktioniert tadellos alles.",
+  "supersedes_previous_assumption": "The operator now reports motor-connected tests from v131 onward, contrary to earlier fixture confirmation. Historical functional reports remain operator observations; they must not be described as disconnected-load validation.",
+  "independent_electrical_verification": false,
+  "production_release": false
+}
