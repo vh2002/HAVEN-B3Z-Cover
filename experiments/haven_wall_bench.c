@@ -24,6 +24,10 @@ static uint8_t cover_type;
 #define HP_BENCH_DOWN_MS 1800u
 static hp_position position_model;
 static uint8_t simulated_position = HP_UNKNOWN;
+#ifdef HAVEN_B3Z_UI_BENCH
+/* ZCL standard convention: 0 fully open, 100 fully closed, 255 unknown. */
+static uint8_t zcl_lift_position = HP_UNKNOWN;
+#endif
 static uint8_t target_percent;
 static bool target_active;
 
@@ -62,6 +66,11 @@ static void wall_publish_position(void) {
     uint8_t p = hp_percent(&position_model);
     if (p == simulated_position) return;
     simulated_position = p;
+#ifdef HAVEN_B3Z_UI_BENCH
+    zcl_lift_position = p <= 100u ? 100u - p : HP_UNKNOWN;
+    hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING,
+        ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE);
+#endif
     hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, 0xff06);
 }
 #endif
@@ -134,6 +143,9 @@ void haven_wall_init(void) {
 #ifdef HAVEN_B3Z_POSITION_BENCH
     (void)hp_init(&position_model, HP_BENCH_UP_MS, HP_BENCH_DOWN_MS);
     simulated_position = HP_UNKNOWN;
+#ifdef HAVEN_B3Z_UI_BENCH
+    zcl_lift_position = HP_UNKNOWN;
+#endif
     target_active = false;
 #ifdef HAVEN_B3Z_CALIBRATION_BENCH
     config_up_ms = HP_BENCH_UP_MS;
@@ -238,6 +250,10 @@ static hal_zigbee_cmd_result_t wall_command(uint8_t endpoint, uint16_t cluster,
         if (!payload || length != 1) return HAL_ZIGBEE_MALFORMED_COMMAND;
         uint8_t target = *(uint8_t *)payload;
         if (target > 100) return HAL_ZIGBEE_INVALID_VALUE;
+#ifdef HAVEN_B3Z_UI_BENCH
+        /* Standard ZCL closing percentage; internal model is opening percentage. */
+        target = 100u - target;
+#endif
         /* For this isolated trial, accept targets only from stable released
            idle. No replacing an active or queued movement. */
         if (!wall_ready || !wall.armed || wall.moving != HW_IDLE ||
@@ -385,6 +401,10 @@ void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
         {ZCL_ATTR_WINDOW_COVERING_MOVING, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &commanded_motion},
 #ifdef HAVEN_B3Z_POSITION_BENCH
         {0xff06, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &simulated_position},
+#ifdef HAVEN_B3Z_UI_BENCH
+        {ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE,
+         ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &zcl_lift_position},
+#endif
 #ifdef HAVEN_B3Z_CALIBRATION_BENCH
         {CAL_UP_ATTR, ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE, 2, (uint8_t *)&config_up_ms},
         {CAL_DOWN_ATTR, ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE, 2, (uint8_t *)&config_down_ms},

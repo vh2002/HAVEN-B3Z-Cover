@@ -1,0 +1,33 @@
+name: HAVEN B3Z standard cover UI bench compile (no OTA)
+on:
+  push:
+    branches: [b3z-input-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C src/telink tools/sdk
+      - run: make -C src/telink tools/toolchain
+      - name: Compile v139 standard cover UI candidate
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 HAVEN_B3Z_WALL_BENCH=1 HAVEN_B3Z_TIMING_BENCH=1 HAVEN_B3Z_POSITION_BENCH=1 HAVEN_B3Z_CALIBRATION_BENCH=1 HAVEN_B3Z_SETTINGS_BENCH=1 HAVEN_B3Z_UI_BENCH=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=0.2.7 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-UI-TEST;' IMAGE_TYPE=48000 FILE_VERSION=139
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify calibration converter and access permissions
+        run: |
+          mkdir -p /tmp/haven-wall-z2m
+          cp zigbee2mqtt/converters/haven_b3z_ui_bench.mjs /tmp/haven-wall-z2m/
+          cp zigbee2mqtt/converters/test_haven_b3z_ui_bench.mjs /tmp/haven-wall-z2m/
+          cd /tmp/haven-wall-z2m
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact zigbee-herdsman-converters@26.139.0 zigbee-herdsman@11.3.0
+          node test_haven_b3z_ui_bench.mjs
+      - if: always()
+        run: rm -rf build/telink /tmp/haven-wall-z2m

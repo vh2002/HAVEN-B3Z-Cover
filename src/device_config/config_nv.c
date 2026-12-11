@@ -41,7 +41,9 @@ void device_config_write_to_nv() {
 void device_config_read_from_nv() {
 #ifdef HAVEN_B3Z_DIAG
     /* Ignore every stored pin assignment in diagnostic mode. */
-#ifdef HAVEN_B3Z_SETTINGS_BENCH
+#ifdef HAVEN_B3Z_UI_BENCH
+    const char diag_config[] = "aaifmpuq;HAVEN-B3Z-UI-TEST;";
+#elif defined(HAVEN_B3Z_SETTINGS_BENCH)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-SET-TEST;";
 #elif defined(HAVEN_B3Z_CALIBRATION_BENCH)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-CAL-TEST;";

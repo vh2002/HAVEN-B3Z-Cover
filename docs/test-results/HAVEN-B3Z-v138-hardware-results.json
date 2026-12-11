@@ -1,0 +1,86 @@
+{
+  "firmware": "0.2.6 / 138",
+  "source_commit": "f270820f85825a443eb4798aabc49b48a5077a6b",
+  "date": "2026-12-11",
+  "operator_report": "Alles perfekt wir sind ready",
+  "tests": [
+    {
+      "id": "S01",
+      "description": "OTA und Converter",
+      "result": "PASS"
+    },
+    {
+      "id": "S02",
+      "description": "Fahrzeiten ändern",
+      "result": "PASS"
+    },
+    {
+      "id": "S03",
+      "description": "Neustart",
+      "result": "PASS"
+    },
+    {
+      "id": "S04",
+      "description": "Normal / Normal",
+      "result": "PASS"
+    },
+    {
+      "id": "S05",
+      "description": "Reversed / Normal",
+      "result": "PASS"
+    },
+    {
+      "id": "S06",
+      "description": "Zigbee bei umgekehrten Wandtastern",
+      "result": "PASS"
+    },
+    {
+      "id": "S07",
+      "description": "Normal / Reversed",
+      "result": "PASS"
+    },
+    {
+      "id": "S08",
+      "description": "Zigbee bei Motor reversal",
+      "result": "PASS"
+    },
+    {
+      "id": "S09",
+      "description": "Reversed / Reversed",
+      "result": "PASS"
+    },
+    {
+      "id": "S10",
+      "description": "Neustart mit beiden Umkehrungen",
+      "result": "PASS"
+    },
+    {
+      "id": "S11",
+      "description": "Referenz closed, Zielposition 50 %",
+      "result": "PASS"
+    },
+    {
+      "id": "S12",
+      "description": "Nur Switch reversal ändern",
+      "result": "PASS"
+    },
+    {
+      "id": "S13",
+      "description": "Motor reversal ändern",
+      "result": "PASS"
+    },
+    {
+      "id": "S14",
+      "description": "Normal / Normal einstellen und Neustart",
+      "result": "PASS"
+    },
+    {
+      "id": "S15",
+      "description": "STOP und schnelle Tasterwechsel",
+      "result": "PASS"
+    }
+  ],
+  "scope": "user UI checklist; not independent electrical or power-loss-atomicity validation",
+  "electrical_500ms_contact_timing_not_verified": true,
+  "production_release": false
+}
