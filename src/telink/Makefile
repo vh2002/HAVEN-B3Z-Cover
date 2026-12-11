@@ -217,6 +217,14 @@ ifeq ($(HAVEN_B3Z_REAL_SHADOW),1)
     DEVICE_DEFS += -DHAVEN_B3Z_REAL_SHADOW=1
 endif
 
+# Persistent real-time symbolic profile; no physical output integration.
+ifeq ($(HAVEN_B3Z_REAL_PERSIST),1)
+    ifneq ($(HAVEN_B3Z_REAL_SHADOW),1)
+        $(error HAVEN real persistence requires REAL_SHADOW=1)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_REAL_PERSIST=1
+endif
+
 # Isolated motor-disconnected B3Z cover test only.
 ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1

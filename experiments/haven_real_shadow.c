@@ -1,4 +1,4 @@
-/* Compile-only symbolic v140 Telink adapter. No output GPIO or NVM calls.
+/* Compile-only symbolic v140 Telink adapter. No output GPIO calls.
  * The only output is a diagnostic byte, not relay actuation. */
 #include "haven_real_controller.h"
 #include "hal/timer.h"
@@ -16,6 +16,16 @@
 #define RS_MASK 0xff28
 #define RS_COMMISSIONED 0xff29
 #define RS_FAULT 0xff2a
+#ifdef HAVEN_B3Z_REAL_PERSIST
+#include "hal/nvm.h"
+#include "device_config/nvm_items.h"
+#define RS_STORAGE 0xff2b
+#define RS_STORAGE_EMPTY 0u
+#define RS_STORAGE_STORED 1u
+#define RS_STORAGE_FAULT 2u
+#define RS_RESULT_STORAGE 4u
+static uint8_t storage;
+#endif
 
 static hr_controller sim;
 static uint32_t staged_up, staged_down, staged_limit;
@@ -40,6 +50,75 @@ static void publish(void) {
     publish_byte(&commissioned, sim.commissioned, RS_COMMISSIONED);
     publish_byte(&fault, sim.fault, RS_FAULT);
 }
+#ifdef HAVEN_B3Z_REAL_PERSIST
+static bool same_settings(const hr_settings *a, const hr_settings *b) {
+    return a->up_ms == b->up_ms && a->down_ms == b->down_ms &&
+        a->hard_limit_ms == b->hard_limit_ms &&
+        a->switch_reverse == b->switch_reverse && a->motor_reverse == b->motor_reverse;
+}
+static bool complete_settings(const hr_settings *s) {
+    return hr_valid(s) && s->up_ms < s->hard_limit_ms && s->down_ms < s->hard_limit_ms;
+}
+static void storage_fault(void) {
+    storage = RS_STORAGE_FAULT;
+    hrc_init(&sim, hal_millis());
+    sim.fault = true;
+}
+static bool save_settings(const hr_settings *s) {
+    uint8_t record[HR_RECORD_SIZE], back[HR_RECORD_SIZE];
+    if (!complete_settings(s) || !hr_encode(s, record)) return false;
+    if (hal_nvm_write(NV_ITEM_HAVEN_B3Z_REAL_SETTINGS, HR_RECORD_SIZE, record) != HAL_NVM_SUCCESS ||
+        hal_nvm_read(NV_ITEM_HAVEN_B3Z_REAL_SETTINGS, HR_RECORD_SIZE, back) != HAL_NVM_SUCCESS)
+        return false;
+    for (unsigned i = 0; i < HR_RECORD_SIZE; i++)
+        if (record[i] != back[i]) return false;
+    return true;
+}
+static void restore_settings(void) {
+    uint8_t record[HR_RECORD_SIZE];
+    hr_settings s;
+    hal_nvm_status_t status = hal_nvm_read(NV_ITEM_HAVEN_B3Z_REAL_SETTINGS, HR_RECORD_SIZE, record);
+    storage = RS_STORAGE_EMPTY;
+    if (status == HAL_NVM_NOT_FOUND) return;
+    if (status != HAL_NVM_SUCCESS || !hr_decode(record, &s) || !complete_settings(&s) ||
+        !hrc_commission(&sim, &s, hal_millis(), 3)) {
+        storage_fault();
+        return;
+    }
+    /* Restore settings, never position or pending movement. The arbiter
+       remains disarmed until the real input has a stable released sample. */
+    staged_up = s.up_ms;
+    staged_down = s.down_ms;
+    staged_limit = s.hard_limit_ms;
+    staged_switch = s.switch_reverse;
+    staged_motor = s.motor_reverse;
+    storage = RS_STORAGE_STORED;
+}
+static uint8_t apply_settings(const hr_settings *s) {
+    if (apply_request != 1 || staged_switch > 1 || staged_motor > 1 || !complete_settings(s))
+        return 3;
+    bool same = sim.commissioned && same_settings(&sim.settings, s);
+    if (same && !sim.fault && storage == RS_STORAGE_STORED) return 1;
+    bool preserve = sim.commissioned && !sim.fault && sim.position.known &&
+        sim.settings.up_ms == s->up_ms && sim.settings.down_ms == s->down_ms &&
+        sim.settings.motor_reverse == s->motor_reverse;
+    uint16_t old_bp = sim.position.bp;
+    if (!(same && storage == RS_STORAGE_STORED) && !save_settings(s)) {
+        storage_fault();
+        return RS_RESULT_STORAGE;
+    }
+    if (!hrc_commission(&sim, s, hal_millis(), 3)) {
+        storage_fault();
+        return RS_RESULT_STORAGE;
+    }
+    if (preserve) {
+        sim.position.bp = old_bp;
+        sim.position.known = true;
+    }
+    storage = RS_STORAGE_STORED;
+    return 1;
+}
+#endif
 void haven_wall_init(void) {
     hrc_init(&sim, hal_millis());
     staged_up = staged_down = staged_limit = 0;
@@ -47,6 +126,12 @@ void haven_wall_init(void) {
     result = mask = commissioned = fault = 0;
     lift = HP_UNKNOWN;
     ready = haven_input_raw_levels() <= 3;
+#ifdef HAVEN_B3Z_REAL_PERSIST
+    storage = RS_STORAGE_EMPTY;
+    if (ready) restore_settings();
+    commissioned = sim.commissioned;
+    fault = sim.fault;
+#endif
 }
 void haven_wall_poll(void) {
     if (!ready) return;
@@ -67,8 +152,13 @@ void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
     else if (attr == RS_APPLY) {
         hr_settings s = {.up_ms=staged_up,.down_ms=staged_down,.hard_limit_ms=staged_limit,
             .switch_reverse=staged_switch!=0,.motor_reverse=staged_motor!=0};
+#ifdef HAVEN_B3Z_REAL_PERSIST
+        result = apply_settings(&s);
+        notify(RS_STORAGE);
+#else
         result = apply_request == 1 && staged_switch <= 1 && staged_motor <= 1 &&
             hrc_commission(&sim, &s, hal_millis(), 3) ? 1 : 3;
+#endif
     } else {
         result = (ref_request == 1 || ref_request == 2) &&
             hrc_reference(&sim, ref_request == 1 ? 0 : 100, 3) ? 1 : 3;
@@ -123,6 +213,9 @@ void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
         {RS_MASK, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &mask},
         {RS_COMMISSIONED, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &commissioned},
         {RS_FAULT, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &fault},
+#ifdef HAVEN_B3Z_REAL_PERSIST
+        {RS_STORAGE, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &storage},
+#endif
     };
     endpoint->clusters[endpoint->cluster_count++] = (hal_zigbee_cluster){
         .cluster_id = ZCL_CLUSTER_WINDOW_COVERING, .is_server = 1,
