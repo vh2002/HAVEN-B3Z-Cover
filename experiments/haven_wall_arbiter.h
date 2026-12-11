@@ -20,5 +20,9 @@ void hw_init(hw_arbiter *a, uint32_t now);
 void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start);
 void hw_step(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote);
 bool hw_configure(hw_arbiter *a, bool switch_reverse, bool motor_reverse);
+#ifdef HAVEN_HOST_REAL_TRAVEL
+/* Symbolic host simulation only; production and bench API keeps its fixed cap. */
+void hw_step_host_limit(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start, uint32_t run_limit);
+#endif
 uint8_t hw_output_mask(const hw_arbiter *a);
 #endif

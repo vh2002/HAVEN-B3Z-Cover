@@ -34,7 +34,7 @@ bool hw_configure(hw_arbiter *a, bool switch_reverse, bool motor_reverse) {
     a->motor_reverse = motor_reverse;
     return true;
 }
-void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start) {
+static void hw_step_with_limit(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start, uint32_t run_limit) {
     if (raw_levels > 3u) {
         stop(a, now);
         a->armed = false;
@@ -60,7 +60,7 @@ void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd rem
         return;
     }
     /* A timeout takes precedence over requests in the same step. */
-    if (a->moving != HW_IDLE && (uint32_t)(now - a->started) >= RUN_MS) {
+    if (a->moving != HW_IDLE && (uint32_t)(now - a->started) >= run_limit) {
         stop(a, now);
         a->conflict = false;
         return;
@@ -97,6 +97,17 @@ void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd rem
         a->started = now;
     }
 }
+void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start) {
+    hw_step_with_limit(a, now, raw_levels, remote, allow_start, RUN_MS);
+}
+#ifdef HAVEN_HOST_REAL_TRAVEL
+#if defined(HAVEN_B3Z_WALL_BENCH) || defined(HAVEN_B3Z_DIAG)
+#error Host real-travel simulation cannot be combined with target bench profiles
+#endif
+void hw_step_host_limit(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start, uint32_t run_limit) {
+    hw_step_with_limit(a, now, raw_levels, remote, allow_start, run_limit);
+}
+#endif
 void hw_step(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote) {
     hw_step_guarded(a, now, raw_levels, remote, true);
 }

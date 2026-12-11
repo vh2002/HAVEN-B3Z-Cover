@@ -1,0 +1,24 @@
+#ifndef HAVEN_REAL_CONTROLLER_H
+#define HAVEN_REAL_CONTROLLER_H
+#include "haven_real_travel.h"
+
+#ifndef HAVEN_HOST_REAL_TRAVEL
+#error Real controller is currently a host-only integration model
+#endif
+
+typedef struct {
+    hw_arbiter arbiter;
+    hp_position position;
+    hr_settings settings;
+    hr_deadline deadline;
+    bool commissioned, fault, target_active;
+    uint8_t target;
+} hr_controller;
+
+void hrc_init(hr_controller *r, uint32_t now);
+bool hrc_commission(hr_controller *r, const hr_settings *s, uint32_t now, uint8_t raw);
+bool hrc_reference(hr_controller *r, uint8_t percent, uint8_t raw);
+void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool stable);
+bool hrc_target(hr_controller *r, uint32_t now, uint8_t raw, uint8_t target);
+uint8_t hrc_output(const hr_controller *r);
+#endif
