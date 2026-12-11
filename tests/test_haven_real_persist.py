@@ -80,7 +80,7 @@ hal_nvm_status_t hal_nvm_write(uint8_t item,uint16_t size,uint8_t *data) {
     return HAL_NVM_SUCCESS;
 }
 void hal_zigbee_notify_attribute_changed(uint8_t ep, uint16_t cluster, uint16_t attr) {
-    assert(ep==1 && cluster==0x0102 && (attr==8 || (attr>=RS_UP && attr<=RS_STORAGE)));
+    assert(ep==1 && cluster==0x0102 && (attr==8 || (attr>=RS_UP && attr<=RS_DIRTY)));
 }
 static void step(uint32_t t,uint8_t r,uint8_t expected) {
     now=t; raw=r;
@@ -123,9 +123,10 @@ int main(void) {
     for(unsigned i=0;i<6;i++)fixture.gpio.value[i]=valid[i];
     haven_diag_collect(); haven_input_init(); haven_wall_init();
     haven_wall_add_to_endpoint(&ep);
-    assert(ep.cluster_count==1 && clusters[0].attribute_count==14);
+    assert(ep.cluster_count==1 && clusters[0].attribute_count==20);
     step(20,3,0); step(40,3,0); step(60,3,0); step(80,3,0);
     assert(!commissioned && lift==255 && storage==RS_STORAGE_EMPTY && writes==0);
+    assert(dirty && !applied_up && applied_switch==255);
     assert(cmd(0,NULL,0)==HAL_ZIGBEE_ACTION_DENIED);
     write32(RS_UP,72000); write32(RS_DOWN,84000);
     write32(RS_LIMIT,80000);
@@ -134,6 +135,7 @@ int main(void) {
     write32(RS_LIMIT,100000);
     write8(RS_APPLY,1);
     assert(result==1 && commissioned && !mask && !apply_request && storage==RS_STORAGE_STORED && writes==1);
+    assert(!dirty && applied_up==72000 && applied_down==84000 && applied_limit==100000);
     step(600,3,0);
     uint8_t target=25; /* ZCL 25 = 75% open */
     assert(cmd(5,&target,1)==HAL_ZIGBEE_ACTION_DENIED);
@@ -144,6 +146,7 @@ int main(void) {
     write32(RS_UP,60000);
     write8(RS_APPLY,1);
     assert(result==2 && sim.settings.up_ms==72000);
+    assert(dirty && applied_up==72000 && staged_up==60000);
     assert(cmd(0,NULL,0)==HAL_ZIGBEE_ACTION_DENIED);
     step(54599,3,1);
     step(54600,3,0); assert(lift==25);
@@ -161,6 +164,7 @@ int main(void) {
     haven_wall_init();
     assert(commissioned && !mask && lift==255 && staged_up==72000);
     assert(staged_down==84000 && staged_limit==100000 && storage==RS_STORAGE_STORED);
+    assert(!dirty && applied_up==72000 && applied_switch==0);
     assert(!sim.arbiter.armed && !sim.target_active && !sim.deadline.active && writes==1);
     /* Held input after boot cannot trigger a symbolic movement. */
     step(156100,1,0); step(156120,1,0); step(156140,1,0);
@@ -171,6 +175,7 @@ int main(void) {
     write8(RS_APPLY,1); assert(result==1 && lift==100 && writes==1);
     write8(RS_SWITCH,1); write8(RS_APPLY,1);
     assert(result==1 && lift==100 && writes==2 && !mask);
+    assert(!dirty && applied_switch==1 && applied_motor==0);
     step(157000,3,0);
     write8(RS_MOTOR,1); write8(RS_APPLY,1);
     assert(result==1 && lift==255 && writes==3 && !mask);
@@ -181,6 +186,7 @@ int main(void) {
     fail_write=true;
     write32(RS_UP,73000); write8(RS_APPLY,1);
     assert(result==RS_RESULT_STORAGE && storage==RS_STORAGE_FAULT && fault && !commissioned);
+    assert(dirty && applied_up==0 && applied_motor==255);
     assert(cmd(0,NULL,0)==HAL_ZIGBEE_ACTION_DENIED && !mask);
     fail_write=false;
     write8(RS_APPLY,1);

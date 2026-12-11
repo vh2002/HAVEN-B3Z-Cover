@@ -20,6 +20,14 @@
 #include "hal/nvm.h"
 #include "device_config/nvm_items.h"
 #define RS_STORAGE 0xff2b
+#define RS_APPLIED_UP 0xff2c
+#define RS_APPLIED_DOWN 0xff2d
+#define RS_APPLIED_LIMIT 0xff2e
+#define RS_APPLIED_SWITCH 0xff2f
+#define RS_APPLIED_MOTOR 0xff30
+#define RS_DIRTY 0xff31
+static uint32_t applied_up, applied_down, applied_limit;
+static uint8_t applied_switch, applied_motor, dirty;
 #define RS_STORAGE_EMPTY 0u
 #define RS_STORAGE_STORED 1u
 #define RS_STORAGE_FAULT 2u
@@ -42,6 +50,24 @@ static void publish_byte(uint8_t *dst, uint8_t value, uint16_t attr) {
         notify(attr);
     }
 }
+#ifdef HAVEN_B3Z_REAL_PERSIST
+static void publish_u32(uint32_t *dst, uint32_t value, uint16_t attr) {
+    if (*dst != value) {
+        *dst = value;
+        notify(attr);
+    }
+}
+static void publish_config(void) {
+    publish_u32(&applied_up, sim.commissioned ? sim.settings.up_ms : 0, RS_APPLIED_UP);
+    publish_u32(&applied_down, sim.commissioned ? sim.settings.down_ms : 0, RS_APPLIED_DOWN);
+    publish_u32(&applied_limit, sim.commissioned ? sim.settings.hard_limit_ms : 0, RS_APPLIED_LIMIT);
+    publish_byte(&applied_switch, sim.commissioned ? sim.settings.switch_reverse : 255, RS_APPLIED_SWITCH);
+    publish_byte(&applied_motor, sim.commissioned ? sim.settings.motor_reverse : 255, RS_APPLIED_MOTOR);
+    publish_byte(&dirty, !sim.commissioned || staged_up != applied_up ||
+        staged_down != applied_down || staged_limit != applied_limit ||
+        staged_switch != applied_switch || staged_motor != applied_motor, RS_DIRTY);
+}
+#endif
 static void publish(void) {
     uint8_t p = hp_percent(&sim.position);
     publish_byte(&lift, p <= 100 ? 100u-p : HP_UNKNOWN,
@@ -49,6 +75,9 @@ static void publish(void) {
     publish_byte(&mask, hrc_output(&sim), RS_MASK);
     publish_byte(&commissioned, sim.commissioned, RS_COMMISSIONED);
     publish_byte(&fault, sim.fault, RS_FAULT);
+#ifdef HAVEN_B3Z_REAL_PERSIST
+    publish_config();
+#endif
 }
 #ifdef HAVEN_B3Z_REAL_PERSIST
 static bool same_settings(const hr_settings *a, const hr_settings *b) {
@@ -131,6 +160,12 @@ void haven_wall_init(void) {
     if (ready) restore_settings();
     commissioned = sim.commissioned;
     fault = sim.fault;
+    applied_up = sim.commissioned ? sim.settings.up_ms : 0;
+    applied_down = sim.commissioned ? sim.settings.down_ms : 0;
+    applied_limit = sim.commissioned ? sim.settings.hard_limit_ms : 0;
+    applied_switch = sim.commissioned ? sim.settings.switch_reverse : 255;
+    applied_motor = sim.commissioned ? sim.settings.motor_reverse : 255;
+    dirty = !sim.commissioned;
 #endif
 }
 void haven_wall_poll(void) {
@@ -145,7 +180,14 @@ static bool released_idle(void) {
         !sim.deadline.active && !sim.target_active && !sim.arbiter.conflict;
 }
 void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
-    if (endpoint != 1 || (attr != RS_APPLY && attr != RS_REFERENCE)) return;
+    if (endpoint != 1) return;
+#ifdef HAVEN_B3Z_REAL_PERSIST
+    if (attr >= RS_UP && attr <= RS_MOTOR) {
+        publish_config();
+        return;
+    }
+#endif
+    if (attr != RS_APPLY && attr != RS_REFERENCE) return;
     /* Staging attributes never change applied settings or initiate motion.
        Explicit apply validates the complete tuple together. */
     if (!released_idle()) result = 2;
@@ -215,6 +257,12 @@ void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
         {RS_FAULT, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &fault},
 #ifdef HAVEN_B3Z_REAL_PERSIST
         {RS_STORAGE, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &storage},
+        {RS_APPLIED_UP, ZCL_DATA_TYPE_UINT32, ATTR_READONLY, 4, (uint8_t *)&applied_up},
+        {RS_APPLIED_DOWN, ZCL_DATA_TYPE_UINT32, ATTR_READONLY, 4, (uint8_t *)&applied_down},
+        {RS_APPLIED_LIMIT, ZCL_DATA_TYPE_UINT32, ATTR_READONLY, 4, (uint8_t *)&applied_limit},
+        {RS_APPLIED_SWITCH, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &applied_switch},
+        {RS_APPLIED_MOTOR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &applied_motor},
+        {RS_DIRTY, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &dirty},
 #endif
     };
     endpoint->clusters[endpoint->cluster_count++] = (hal_zigbee_cluster){

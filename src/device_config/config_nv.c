@@ -41,7 +41,9 @@ void device_config_write_to_nv() {
 void device_config_read_from_nv() {
 #ifdef HAVEN_B3Z_DIAG
     /* Ignore every stored pin assignment in diagnostic mode. */
-#ifdef HAVEN_B3Z_REAL_SHADOW
+#ifdef HAVEN_B3Z_REAL_PERSIST
+    const char diag_config[] = "aaifmpuq;HAVEN-B3Z-REAL-SET-SIM;";
+#elif defined(HAVEN_B3Z_REAL_SHADOW)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-REAL-SIM;";
 #elif defined(HAVEN_B3Z_UI_BENCH)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-UI-TEST;";
