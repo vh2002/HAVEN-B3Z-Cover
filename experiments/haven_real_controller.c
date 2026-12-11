@@ -43,7 +43,8 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
     hr_status due = hr_check(&r->deadline, now);
     bool limit = due == HR_LIMIT_DUE;
     if (limit || due == HR_TARGET_DUE) command = HW_STOP;
-    else if (r->target_active && command != HW_STOP) command = HW_IDLE;
+    else if (r->target_active && command != HW_STOP &&
+             (a->moving != HW_IDLE || a->pending != HW_IDLE)) command = HW_IDLE;
     hw_cmd before = a->moving;
     /* Unstable samples cannot start movement; dual-low and invalid data
        still stop. Preserve the last accepted snapshot during other transitions. */
@@ -85,12 +86,10 @@ bool hrc_target(hr_controller *r, uint32_t now, uint8_t raw, uint8_t target) {
     if (direction == HW_IDLE) return true;
     /* Submit the target through the existing common arbiter. The duration
        is established at the actual symbolic start, not at queue time. */
-    hrc_step(r, now, raw, direction, true);
-    if (r->arbiter.moving == HW_IDLE && r->arbiter.pending == HW_IDLE) return false;
     r->target_active = true;
     r->target = target;
-    if (r->deadline.active) r->deadline.planned_ms = duration;
-    return true;
+    hrc_step(r, now, raw, direction, true);
+    return r->arbiter.moving != HW_IDLE || r->arbiter.pending != HW_IDLE;
 }
 uint8_t hrc_output(const hr_controller *r) {
     return r->commissioned && !r->fault ? hw_output_mask(&r->arbiter) : 0;
