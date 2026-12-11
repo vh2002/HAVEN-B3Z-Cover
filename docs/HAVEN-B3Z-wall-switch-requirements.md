@@ -201,3 +201,26 @@ Wait at least 3 seconds after an ordinary pulse before testing the next command.
 ## v138 user acceptance and v139 standard cover UI candidate
 
 All fifteen S01–S15 UI checks reported PASS by the operator on 2026-12-11. See [results](test-results/HAVEN-B3Z-v138-hardware-results.json). No new time-resolved electrical measurements or destructive NVM tests reported. v139 / 0.2.7 adds a distinct HAVEN_B3Z_UI_BENCH profile, model HAVEN-B3Z-UI-TEST, requiring the settings bench. Standard read-only currentPositionLiftPercentage (0x0008) uses ZCL 0=open/100=closed, 255 unknown. Standard GoToLiftPercentage payload uses the same convention, unlike v136–v138 custom direct commands. The converter presents HA/Z2M 0=closed/100=open, exposes cover state and position plus position_known, sends no optimistic target state, rejects invalid values, binds/configures position reporting and reads on start/announce. Unknown maps to null in converter output, not 255%; actual frontend and HA unknown handling and reporting still require integration validation. Old diagnostic raw simulated position attribute remains read-only but is not exposed by the UI converter. Existing settings record, timing, 2 s pulse cap, arbiter and all previous build profiles remain unchanged. No connected motor, no physical position claims, no production release. 
+
+### v139 isolated UI integration acceptance
+
+Use only the existing enclosed motor-disconnected test unit; no connected load, no change to physical interlock, no global OTA index. Install exact model HAVEN-B3Z-UI-TEST with converter haven_b3z_ui_bench.mjs, software 0.2.7, OTA 139 from installed 138, manufacturer 4417, image type 48000. Existing NVM record retained. Reconfigure device in Zigbee2MQTT after converter installation; endpoint 1 must bind closuresWindowCovering and configure currentPositionLiftPercentage reporting. Do not enable movement automations. If integration fails, STOP and report rather than relying on displayed state. Note: direct ZCL percentage payload is now closing percentage, unlike earlier profiles. Use ordinary UI slider (opening percentage) for these tests.
+
+| Test | Procedure | Expected |
+|---|---|---|
+| U01 | OTA/interview/converter/reconfigure | Cover state and position exposed, settings read back |
+| U02 | Reboot/read position before reference | position_known false, no numeric 255 or fabricated endpoint, no output |
+| U03 | UI CLOSE, wait for full virtual pulse | R2 only (normal/normal), estimated 0%, known |
+| U04 | UI OPEN, wait | R1 only, estimated 100% |
+| U05 | UI position 25 from 100 | Closing, nominal 1200 ms at 1600 ms configured, final 25 |
+| U06 | UI position 75 from 25 | Opening, nominal 600 ms at 1200 ms configured, final 75 |
+| U07 | UI STOP during motion | Movement ends, reported estimate not requested target |
+| U08 | Wall switch full pulse, no manual refresh | Position eventually updates via report; note latency |
+| U09 | Wall switch STOP during target | Stops, no restart, report final estimate |
+| U10 | Set virtual_reference unknown; then intermediate target | position_known false, target rejected, no output |
+| U11 | Reboot after known position | Settings retained, unknown position after read/announce, no auto motion |
+| U12 | Home Assistant discovery | One cover entity, correct open/close/stop and position conventions; unknown handling checked separately |
+| U13 | Reverse switch only, test UI commands | UI mapping unchanged, local mapping swapped |
+| U14 | Restore normal/normal | No spontaneous motion; previous configuration/STOP behavior retained |
+
+Allow at least 3 seconds between ordinary commands. Verify actual relay behavior using established independent output monitoring. Reporting cadence is configured for minimum 1 s and maximum 30 s; fast virtual runs can complete between reports. Do not expect every intermediate percentage. Unknown maps to null in converter output and false position_known; do not claim HA or retained MQTT cache actually clears until tested. The converter sends no optimistic state on commands. Actual HA discovery, report delivery, UI state, and unknown display are integration tests, not host-test results. Motor timing and electrical validation remain separate prerequisites. No production authorization.
