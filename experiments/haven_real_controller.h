@@ -2,8 +2,8 @@
 #define HAVEN_REAL_CONTROLLER_H
 #include "haven_real_travel.h"
 
-#ifndef HAVEN_HOST_REAL_TRAVEL
-#error Real controller is currently a host-only integration model
+#if !defined(HAVEN_HOST_REAL_TRAVEL) && !defined(HAVEN_B3Z_REAL_SHADOW)
+#error Real controller is currently a symbolic integration model
 #endif
 
 typedef struct {

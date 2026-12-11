@@ -100,8 +100,8 @@ static void hw_step_with_limit(hw_arbiter *a, uint32_t now, uint8_t raw_levels, 
 void hw_step_guarded(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start) {
     hw_step_with_limit(a, now, raw_levels, remote, allow_start, RUN_MS);
 }
-#ifdef HAVEN_HOST_REAL_TRAVEL
-#if defined(HAVEN_B3Z_WALL_BENCH) || defined(HAVEN_B3Z_DIAG)
+#if defined(HAVEN_HOST_REAL_TRAVEL) || defined(HAVEN_B3Z_REAL_SHADOW)
+#if defined(HAVEN_HOST_REAL_TRAVEL) && (defined(HAVEN_B3Z_WALL_BENCH) || defined(HAVEN_B3Z_DIAG))
 #error Host real-travel simulation cannot be combined with target bench profiles
 #endif
 void hw_step_host_limit(hw_arbiter *a, uint32_t now, uint8_t raw_levels, hw_cmd remote, bool allow_start, uint32_t run_limit) {

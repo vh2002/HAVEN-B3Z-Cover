@@ -49,8 +49,10 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
     /* Unstable samples cannot start movement; dual-low and invalid data
        still stop. Preserve the last accepted snapshot during other transitions. */
     bool invalid = raw > 3;
-    bool uncertain_stop = command == HW_STOP && !stable;
-    uint8_t sample = invalid || uncertain_stop ? 255 :
+    bool uncertain_stop = command == HW_STOP && (!stable || raw == 0 || a->conflict);
+    /* An unconfirmed dual input stops and disarms; it must not create
+       a release-to-run request. A confirmed conflict retains normal policy. */
+    uint8_t sample = invalid || uncertain_stop || (raw == 0 && !stable) ? 255 :
         (raw == 0 || stable ? raw : (a->armed ? a->previous ^ 3u : 255u));
     hw_step_host_limit(a, now, sample, command, stable && raw <= 3,
                        r->settings.hard_limit_ms);

@@ -109,8 +109,15 @@ bool haven_input_confirmed(uint8_t raw) {
 }
 
 #include "../../experiments/haven_wall_arbiter.c"
+#ifdef HAVEN_B3Z_REAL_SHADOW
+#include "../../experiments/haven_position.c"
+#include "../../experiments/haven_real_travel.c"
+#include "../../experiments/haven_real_controller.c"
+#include "../../experiments/haven_real_shadow.c"
+#else
 #ifdef HAVEN_B3Z_POSITION_BENCH
 #include "../../experiments/haven_position.c"
 #endif
 #include "../../experiments/haven_wall_bench.c"
+#endif
 #endif

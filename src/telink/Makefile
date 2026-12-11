@@ -206,6 +206,17 @@ ifeq ($(HAVEN_B3Z_UI_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_UI_BENCH=1
 endif
 
+# v140 symbolic target integration: no real relay adapter linked.
+ifeq ($(HAVEN_B3Z_REAL_SHADOW),1)
+    ifneq ($(HAVEN_B3Z_TIMING_BENCH)$(HAVEN_B3Z_WALL_BENCH),11)
+        $(error HAVEN real shadow requires TIMING_BENCH=1 and WALL_BENCH=1)
+    endif
+    ifneq ($(filter 1,$(HAVEN_B3Z_POSITION_BENCH) $(HAVEN_B3Z_CALIBRATION_BENCH) $(HAVEN_B3Z_SETTINGS_BENCH) $(HAVEN_B3Z_UI_BENCH)),)
+        $(error HAVEN real shadow cannot include the physical wall bench adapter)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_REAL_SHADOW=1
+endif
+
 # Isolated motor-disconnected B3Z cover test only.
 ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1
