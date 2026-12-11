@@ -27,6 +27,27 @@ static uint8_t simulated_position = HP_UNKNOWN;
 static uint8_t target_percent;
 static bool target_active;
 
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+/* Writable shadows are never used directly by the movement controller.
+ * Only validated idle-time changes update the applied position model. */
+static uint16_t config_up_ms = HP_BENCH_UP_MS;
+static uint16_t config_down_ms = HP_BENCH_DOWN_MS;
+static uint8_t reference_request;
+static uint8_t calibration_result;
+static uint32_t last_run_ms;
+static uint8_t last_run_direction;
+#define CAL_IDLE 0u
+#define CAL_APPLIED 1u
+#define CAL_BUSY 2u
+#define CAL_INVALID 3u
+#define CAL_UP_ATTR 0xff07
+#define CAL_DOWN_ATTR 0xff08
+#define CAL_REFERENCE_ATTR 0xff09
+#define CAL_RESULT_ATTR 0xff0a
+#define CAL_LAST_MS_ATTR 0xff0b
+#define CAL_LAST_DIR_ATTR 0xff0c
+#endif
+
 static void wall_publish_position(void) {
     uint8_t p = hp_percent(&position_model);
     if (p == simulated_position) return;
@@ -53,6 +74,10 @@ static void wall_apply(void) {
         uint32_t elapsed = off - position_model.started;
         uint32_t travel = direction == HW_UP ? position_model.up_ms : position_model.down_ms;
         hp_end(&position_model, off);
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+        last_run_ms = elapsed;
+        last_run_direction = (uint8_t)direction;
+#endif
         /* In the virtual bench only, a completed full commanded stroke
            is a simulated reference. This is not end-switch feedback. */
         if (!target_active && direction != HW_IDLE && elapsed >= travel)
@@ -69,6 +94,12 @@ static void wall_apply(void) {
     wall_publish_position();
 #endif
     commanded_motion = next ? (uint8_t)wall.moving : 0;
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+    if (!next) {
+        hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, CAL_LAST_MS_ATTR);
+        hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, CAL_LAST_DIR_ATTR);
+    }
+#endif
     hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING,
                                        ZCL_ATTR_WINDOW_COVERING_MOVING);
 }
@@ -89,6 +120,14 @@ void haven_wall_init(void) {
     (void)hp_init(&position_model, HP_BENCH_UP_MS, HP_BENCH_DOWN_MS);
     simulated_position = HP_UNKNOWN;
     target_active = false;
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+    config_up_ms = HP_BENCH_UP_MS;
+    config_down_ms = HP_BENCH_DOWN_MS;
+    reference_request = CAL_IDLE;
+    calibration_result = CAL_IDLE;
+    last_run_ms = 0;
+    last_run_direction = 0;
+#endif
 #endif
     wall_ready = true;
 }
@@ -198,12 +237,69 @@ static hal_zigbee_cmd_result_t wall_command(uint8_t endpoint, uint16_t cluster,
     return wall_step(request) ? HAL_ZIGBEE_CMD_PROCESSED : HAL_ZIGBEE_ACTION_DENIED;
 }
 
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+/* SDK writes the attribute storage before notifying the application.
+ * Rejected values must be restored. Application result and readback,
+ * not a transport-level write response, determine acceptance. */
+void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
+    if (endpoint != 1 || (attr != CAL_UP_ATTR && attr != CAL_DOWN_ATTR &&
+                          attr != CAL_REFERENCE_ATTR)) return;
+    uint16_t requested = attr == CAL_UP_ATTR ? config_up_ms : config_down_ms;
+    uint8_t ref = reference_request;
+    bool released_idle = wall_ready && wall.armed && !wall.conflict &&
+                         !raw_conflict && !applied_mask && !target_active &&
+                         wall.moving == HW_IDLE && wall.pending == HW_IDLE &&
+                         position_model.moving == HW_IDLE &&
+                         haven_input_raw_levels() == 3 && haven_input_confirmed(3);
+    if (!released_idle) {
+        calibration_result = CAL_BUSY;
+    } else if (attr == CAL_REFERENCE_ATTR) {
+        if (ref == 1 || ref == 2) {
+            calibration_result = hp_reference(&position_model, ref == 1 ? 0 : 100)
+                ? CAL_APPLIED : CAL_INVALID;
+        } else if (ref == 3) {
+            position_model.known = false;
+            position_model.started_known = false;
+            calibration_result = CAL_APPLIED;
+        } else {
+            calibration_result = CAL_INVALID;
+        }
+    } else if (requested < 100u || requested > RUN_MS) {
+        calibration_result = CAL_INVALID;
+    } else {
+        uint32_t up = attr == CAL_UP_ATTR ? requested : position_model.up_ms;
+        uint32_t down = attr == CAL_DOWN_ATTR ? requested : position_model.down_ms;
+        /* A changed duration invalidates the previous estimate; an identical
+           write is idempotent and preserves the estimate. No relay action. */
+        if (up != position_model.up_ms || down != position_model.down_ms)
+            (void)hp_init(&position_model, up, down);
+        calibration_result = CAL_APPLIED;
+    }
+    /* Restore only the addressed shadow. This also handles independent
+       writes in a multi-attribute ZCL frame without trusting other shadows. */
+    if (attr == CAL_UP_ATTR) config_up_ms = (uint16_t)position_model.up_ms;
+    if (attr == CAL_DOWN_ATTR) config_down_ms = (uint16_t)position_model.down_ms;
+    if (attr == CAL_REFERENCE_ATTR) reference_request = CAL_IDLE;
+    wall_publish_position();
+    hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, attr);
+    hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, CAL_RESULT_ATTR);
+}
+#endif
+
 void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
     static hal_zigbee_attribute attrs[] = {
         {ZCL_ATTR_WINDOW_COVERING_TYPE, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &cover_type},
         {ZCL_ATTR_WINDOW_COVERING_MOVING, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &commanded_motion},
 #ifdef HAVEN_B3Z_POSITION_BENCH
         {0xff06, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &simulated_position},
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+        {CAL_UP_ATTR, ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE, 2, (uint8_t *)&config_up_ms},
+        {CAL_DOWN_ATTR, ZCL_DATA_TYPE_UINT16, ATTR_WRITABLE, 2, (uint8_t *)&config_down_ms},
+        {CAL_REFERENCE_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_WRITABLE, 1, &reference_request},
+        {CAL_RESULT_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &calibration_result},
+        {CAL_LAST_MS_ATTR, ZCL_DATA_TYPE_UINT32, ATTR_READONLY, 4, (uint8_t *)&last_run_ms},
+        {CAL_LAST_DIR_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &last_run_direction},
+#endif
 #endif
     };
     endpoint->clusters[endpoint->cluster_count++] = (hal_zigbee_cluster){

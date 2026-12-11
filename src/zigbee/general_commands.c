@@ -6,6 +6,9 @@
 #include "poll_control_cluster.h"
 #include "relay_cluster.h"
 #include "switch_cluster.h"
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+#include "telink/haven_diag.h"
+#endif
 
 static void zigbee_on_attr_change(uint8_t endpoint, uint16_t cluster_id,
                                   uint16_t attribute_id) {
@@ -20,7 +23,9 @@ static void zigbee_on_attr_change(uint8_t endpoint, uint16_t cluster_id,
     } else if (cluster_id == ZCL_CLUSTER_ON_OFF) {
         relay_cluster_callback_attr_write_trampoline(endpoint, attribute_id);
     } else if (cluster_id == ZCL_CLUSTER_WINDOW_COVERING) {
-#ifndef HAVEN_B3Z_WALL_BENCH
+#ifdef HAVEN_B3Z_CALIBRATION_BENCH
+        haven_wall_calibration_attr_written(endpoint, attribute_id);
+#elif !defined(HAVEN_B3Z_WALL_BENCH)
         cover_cluster_callback_attr_write_trampoline(endpoint, attribute_id);
 #endif
     }

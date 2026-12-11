@@ -182,6 +182,14 @@ ifeq ($(HAVEN_B3Z_POSITION_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_POSITION_BENCH=1
 endif
 
+# Volatile virtual calibration trial, never a production profile.
+ifeq ($(HAVEN_B3Z_CALIBRATION_BENCH),1)
+    ifneq ($(HAVEN_B3Z_POSITION_BENCH),1)
+        $(error HAVEN calibration bench requires POSITION_BENCH=1)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_CALIBRATION_BENCH=1
+endif
+
 # Isolated motor-disconnected B3Z cover test only.
 ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1

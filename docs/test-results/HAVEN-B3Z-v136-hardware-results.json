@@ -1,0 +1,71 @@
+{
+  "firmware": "0.2.4 / 136",
+  "source_commit": "e79d4f368ebb2b300ea8e3d41bc4ef553eb56b66",
+  "date": "2026-12-11",
+  "operator_report": "Alles Perfekt. Können weiter machen",
+  "tests": [
+    {
+      "id": "P01",
+      "description": "Neustart",
+      "result": "PASS"
+    },
+    {
+      "id": "P02",
+      "description": "AB über Wandtaster",
+      "result": "PASS"
+    },
+    {
+      "id": "P03",
+      "description": "AUF über Wandtaster",
+      "result": "PASS"
+    },
+    {
+      "id": "P04",
+      "description": "Zielposition 50 %",
+      "result": "PASS"
+    },
+    {
+      "id": "P05",
+      "description": "Zielposition 25 %",
+      "result": "PASS"
+    },
+    {
+      "id": "P06",
+      "description": "Zielposition 75 %",
+      "result": "PASS"
+    },
+    {
+      "id": "P07",
+      "description": "Zielposition 0 %",
+      "result": "PASS"
+    },
+    {
+      "id": "P08",
+      "description": "Zielposition 100 %",
+      "result": "PASS"
+    },
+    {
+      "id": "P09",
+      "description": "AB starten und vorzeitig per Wandtaster stoppen",
+      "result": "PASS"
+    },
+    {
+      "id": "P10",
+      "description": "Modul neu starten",
+      "result": "PASS"
+    },
+    {
+      "id": "P11",
+      "description": "Zielposition 50 % ohne Referenz",
+      "result": "PASS"
+    },
+    {
+      "id": "P12",
+      "description": "AUF-/AB-Taster und schnelle Richtungswechsel",
+      "result": "PASS"
+    }
+  ],
+  "scope": "user UI checklist (not identical numbering to repository acceptance matrix)",
+  "electrical_500ms_contact_timing_not_verified": true,
+  "production_release": false
+}
