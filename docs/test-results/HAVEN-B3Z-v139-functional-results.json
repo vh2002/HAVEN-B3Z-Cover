@@ -1,0 +1,17 @@
+{
+  "firmware": "0.2.7 / 139",
+  "source_commit": "c8f3fbc076b1007db32322195158a41566a04d16",
+  "date": "2026-12-11",
+  "operator_report": "Funktioniert perfekt",
+  "scope": "Follow-up to Home Assistant open/close/stop, position and wall-button reporting checks; overall operator confirmation, not individually enumerated U01-U14 results",
+  "screenshots_confirmed": [
+    "Home Assistant HAVEN model",
+    "cover entity with open/stop/close",
+    "configuration and diagnostic entities",
+    "1200/1600 ms stored settings",
+    "position_known false at startup"
+  ],
+  "individual_check_results_not_supplied": true,
+  "electrical_500ms_contact_timing_not_verified": true,
+  "production_release": false
+}
