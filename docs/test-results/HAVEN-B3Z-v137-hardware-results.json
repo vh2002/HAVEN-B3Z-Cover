@@ -1,0 +1,93 @@
+{
+  "firmware": "0.2.5 / 137",
+  "source_commit": "f58078fd3f7a8ba8db7f5f2bdcb96ece349bdeb7",
+  "date": "2026-12-11",
+  "operator_report": "Alle 15 Tests abgearbeitet funktioniert einwandfrei alles",
+  "tests": [
+    {
+      "id": "C01",
+      "description": "Ausgangszustand nach OTA",
+      "result": "PASS"
+    },
+    {
+      "id": "C02",
+      "description": "Öffnungszeit auf 1200 ms",
+      "result": "PASS"
+    },
+    {
+      "id": "C03",
+      "description": "Schließzeit auf 1600 ms",
+      "result": "PASS"
+    },
+    {
+      "id": "C04",
+      "description": "Referenz closed",
+      "result": "PASS"
+    },
+    {
+      "id": "C05",
+      "description": "Zielposition 50 %",
+      "result": "PASS"
+    },
+    {
+      "id": "C06",
+      "description": "Zielposition 25 %",
+      "result": "PASS"
+    },
+    {
+      "id": "C07",
+      "description": "Zielposition 75 %",
+      "result": "PASS"
+    },
+    {
+      "id": "C08",
+      "description": "Zielposition 0 %",
+      "result": "PASS"
+    },
+    {
+      "id": "C09",
+      "description": "Zielposition 100 %",
+      "result": "PASS"
+    },
+    {
+      "id": "C10",
+      "description": "Öffnungszeit erneut 1200 ms",
+      "result": "PASS"
+    },
+    {
+      "id": "C11",
+      "description": "Öffnungszeit auf 1400 ms",
+      "result": "PASS"
+    },
+    {
+      "id": "C12",
+      "description": "Ziel 50 % ohne Referenz",
+      "result": "PASS"
+    },
+    {
+      "id": "C13",
+      "description": "Referenz open",
+      "result": "PASS"
+    },
+    {
+      "id": "C14",
+      "description": "Referenz unknown",
+      "result": "PASS"
+    },
+    {
+      "id": "C15",
+      "description": "Neustart",
+      "result": "PASS"
+    }
+  ],
+  "screenshots": {
+    "virtual_up_ms": 1200,
+    "virtual_down_ms": 1600,
+    "last_open_ms": 600,
+    "last_close_ms": 400,
+    "calibration_result": "applied"
+  },
+  "scope": "user UI checklist, not repository matrix; no claim of unreported invalid/busy tests on hardware",
+  "electrical_500ms_contact_timing_not_verified": true,
+  "production_release": false
+}

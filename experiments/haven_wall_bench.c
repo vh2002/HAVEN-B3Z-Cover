@@ -46,6 +46,16 @@ static uint8_t last_run_direction;
 #define CAL_RESULT_ATTR 0xff0a
 #define CAL_LAST_MS_ATTR 0xff0b
 #define CAL_LAST_DIR_ATTR 0xff0c
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+#include "haven_settings.c"
+#define CAL_STORAGE_ERROR 4u
+#define CAL_SWITCH_REV_ATTR 0xff0d
+#define CAL_MOTOR_REV_ATTR 0xff0e
+#define CAL_STORAGE_ATTR 0xff0f
+static uint8_t config_switch_reverse, config_motor_reverse;
+static uint8_t storage_status;
+static haven_settings applied_settings;
+#endif
 #endif
 
 static void wall_publish_position(void) {
@@ -62,6 +72,11 @@ static void wall_apply(void) {
     /* Never transition directly from one energized output to the other. */
     if (next > 2 || (applied_mask && next)) {
         hw_init(&wall, hal_millis());
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+        /* Preserve the configured mapping even on this defensive stop. */
+        wall.switch_reverse = applied_settings.switch_reverse;
+        wall.motor_reverse = applied_settings.motor_reverse;
+#endif
         next = 0;
     }
     hal_gpio_clear(wall_up_pin);
@@ -127,6 +142,16 @@ void haven_wall_init(void) {
     calibration_result = CAL_IDLE;
     last_run_ms = 0;
     last_run_direction = 0;
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+    applied_settings = (haven_settings){.up_ms = HP_BENCH_UP_MS, .down_ms = HP_BENCH_DOWN_MS};
+    storage_status = settings_load(&applied_settings);
+    config_up_ms = applied_settings.up_ms;
+    config_down_ms = applied_settings.down_ms;
+    config_switch_reverse = applied_settings.switch_reverse;
+    config_motor_reverse = applied_settings.motor_reverse;
+    (void)hp_init(&position_model, config_up_ms, config_down_ms);
+    (void)hw_configure(&wall, applied_settings.switch_reverse, applied_settings.motor_reverse);
+#endif
 #endif
 #endif
     wall_ready = true;
@@ -139,6 +164,14 @@ static bool wall_step(hw_cmd remote) {
     bool confirmed = haven_input_confirmed(raw);
     uint32_t now = hal_millis();
     bool accepted = false;
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+    if (storage_status == SETTINGS_FAULT) {
+        hw_step_guarded(&wall, now, 255, HW_STOP, false);
+        wall_apply();
+        target_active = false;
+        return remote == HW_STOP;
+    }
+#endif
 #ifdef HAVEN_B3Z_POSITION_BENCH
     hp_update(&position_model, now);
     if (target_active && wall.moving != HW_IDLE && hp_reached(&position_model, target_percent))
@@ -242,11 +275,20 @@ static hal_zigbee_cmd_result_t wall_command(uint8_t endpoint, uint16_t cluster,
  * Rejected values must be restored. Application result and readback,
  * not a transport-level write response, determine acceptance. */
 void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
-    if (endpoint != 1 || (attr != CAL_UP_ATTR && attr != CAL_DOWN_ATTR &&
-                          attr != CAL_REFERENCE_ATTR)) return;
+    if (endpoint != 1) return;
+    if (attr != CAL_UP_ATTR && attr != CAL_DOWN_ATTR && attr != CAL_REFERENCE_ATTR
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+        && attr != CAL_SWITCH_REV_ATTR && attr != CAL_MOTOR_REV_ATTR
+#endif
+        ) return;
     uint16_t requested = attr == CAL_UP_ATTR ? config_up_ms : config_down_ms;
     uint8_t ref = reference_request;
-    bool released_idle = wall_ready && wall.armed && !wall.conflict &&
+    bool can_configure = wall.armed;
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+    /* Permit explicit repair after a failed NVM read, but never movement. */
+    can_configure = can_configure || storage_status == SETTINGS_FAULT;
+#endif
+    bool released_idle = wall_ready && can_configure && !wall.conflict &&
                          !raw_conflict && !applied_mask && !target_active &&
                          wall.moving == HW_IDLE && wall.pending == HW_IDLE &&
                          position_model.moving == HW_IDLE &&
@@ -254,6 +296,11 @@ void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
     if (!released_idle) {
         calibration_result = CAL_BUSY;
     } else if (attr == CAL_REFERENCE_ATTR) {
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+        if (storage_status == SETTINGS_FAULT) {
+            calibration_result = CAL_STORAGE_ERROR;
+        } else
+#endif
         if (ref == 1 || ref == 2) {
             calibration_result = hp_reference(&position_model, ref == 1 ? 0 : 100)
                 ? CAL_APPLIED : CAL_INVALID;
@@ -264,6 +311,47 @@ void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
         } else {
             calibration_result = CAL_INVALID;
         }
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+    } else {
+        haven_settings candidate = applied_settings;
+        bool valid = true;
+        if (attr == CAL_UP_ATTR) candidate.up_ms = requested;
+        if (attr == CAL_DOWN_ATTR) candidate.down_ms = requested;
+        if (attr == CAL_SWITCH_REV_ATTR) {
+            valid = config_switch_reverse <= 1u;
+            candidate.switch_reverse = config_switch_reverse != 0;
+        }
+        if (attr == CAL_MOTOR_REV_ATTR) {
+            valid = config_motor_reverse <= 1u;
+            candidate.motor_reverse = config_motor_reverse != 0;
+        }
+        bool travel_changed = candidate.up_ms != applied_settings.up_ms ||
+                              candidate.down_ms != applied_settings.down_ms;
+        bool motor_changed = candidate.motor_reverse != applied_settings.motor_reverse;
+        bool switch_changed = candidate.switch_reverse != applied_settings.switch_reverse;
+        bool changed = travel_changed || motor_changed || switch_changed;
+        bool recovering = storage_status == SETTINGS_FAULT;
+        if (!valid || !settings_valid(&candidate)) {
+            calibration_result = CAL_INVALID;
+        } else if ((changed || storage_status != SETTINGS_STORED) && !settings_save(&candidate)) {
+            /* The flash outcome may be uncertain. Do not apply a new mapping
+               or accept further motion until an explicit verified repair. */
+            storage_status = SETTINGS_FAULT;
+            calibration_result = CAL_STORAGE_ERROR;
+            position_model.known = false;
+            position_model.started_known = false;
+            (void)hw_configure(&wall, applied_settings.switch_reverse, applied_settings.motor_reverse);
+        } else {
+            applied_settings = candidate;
+            storage_status = SETTINGS_STORED;
+            if (travel_changed || motor_changed || recovering)
+                (void)hp_init(&position_model, candidate.up_ms, candidate.down_ms);
+            if (motor_changed || switch_changed || recovering)
+                (void)hw_configure(&wall, candidate.switch_reverse, candidate.motor_reverse);
+            calibration_result = CAL_APPLIED;
+        }
+        hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, CAL_STORAGE_ATTR);
+#else
     } else if (requested < 100u || requested > RUN_MS) {
         calibration_result = CAL_INVALID;
     } else {
@@ -274,12 +362,17 @@ void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
         if (up != position_model.up_ms || down != position_model.down_ms)
             (void)hp_init(&position_model, up, down);
         calibration_result = CAL_APPLIED;
+#endif
     }
     /* Restore only the addressed shadow. This also handles independent
        writes in a multi-attribute ZCL frame without trusting other shadows. */
     if (attr == CAL_UP_ATTR) config_up_ms = (uint16_t)position_model.up_ms;
     if (attr == CAL_DOWN_ATTR) config_down_ms = (uint16_t)position_model.down_ms;
     if (attr == CAL_REFERENCE_ATTR) reference_request = CAL_IDLE;
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+    if (attr == CAL_SWITCH_REV_ATTR) config_switch_reverse = applied_settings.switch_reverse;
+    if (attr == CAL_MOTOR_REV_ATTR) config_motor_reverse = applied_settings.motor_reverse;
+#endif
     wall_publish_position();
     hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, attr);
     hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, CAL_RESULT_ATTR);
@@ -299,6 +392,11 @@ void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
         {CAL_RESULT_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &calibration_result},
         {CAL_LAST_MS_ATTR, ZCL_DATA_TYPE_UINT32, ATTR_READONLY, 4, (uint8_t *)&last_run_ms},
         {CAL_LAST_DIR_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &last_run_direction},
+#ifdef HAVEN_B3Z_SETTINGS_BENCH
+        {CAL_SWITCH_REV_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_WRITABLE, 1, &config_switch_reverse},
+        {CAL_MOTOR_REV_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_WRITABLE, 1, &config_motor_reverse},
+        {CAL_STORAGE_ATTR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &storage_status},
+#endif
 #endif
 #endif
     };
