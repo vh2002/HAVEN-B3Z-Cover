@@ -173,3 +173,27 @@ For attribute access, endpoint 1 / closuresWindowCovering: 0xff07 and 0xff08 UIN
 All 15 UI tests C01-C15 reported PASS on 2026-12-11. Screenshots show applied configuration, 1200/1600 ms times, 600 ms opening and 400 ms closing commanded intervals. See [results](test-results/HAVEN-B3Z-v137-hardware-results.json). The UI checklist differs from the original repo matrix; invalid/busy physical tests and electrical timing remain unreported. 
 
 v138 / 0.2.6 adds HAVEN_B3Z_SETTINGS_BENCH, requiring the calibration profile. Model HAVEN-B3Z-SET-TEST. Uses existing application NVM API and dedicated item 35 (next unused app identifier in nvm_items.h); no direct flash addresses, erase-all or network/stock metadata modification. Ten-byte versioned little-endian record with magic, flags, two times and CRC16; validate bounds and flags and compare readback before applying. Missing record uses virtual defaults (no automatic write); corrupt/read-error/write-error locks movement, explicit valid idle settings write repairs the record. An uncertain write is never treated as successfully applied; reboot may recover whichever valid record the SDK retained. No guarantee of power-loss atomicity without physical validation. No writes on position, movement, repeated unchanged stored parameters or reference requests. At first explicit settings write defaults may be saved. Both reversals independent, only accepted stopped/released/no pending; no movement on write, rearm on reversal, motor reversal invalidates position, switch reversal preserves it. Stored settings restore after reboot but position unknown; no auto-resume. 100–2000 ms virtual times and 2 s pulse cap, 500 ms commanded OFF interval, unchanged debounce. No motor-connected use or rollout. 
+
+### v138 isolated persistent settings bench acceptance
+
+Existing enclosed motor-disconnected test unit only; no connected load, no change to physical interlock, no global OTA index. Install exact model HAVEN-B3Z-SET-TEST with converter `haven_b3z_settings_bench.mjs`, software 0.2.6, OTA 138 from installed 137, manufacturer 4417, image type 48000. Retain the 2 s pulse cap, 500 ms commanded OFF interval and v135 debounce. Relay R1 is PD2, R2 PC3. Logical opening/closing is not physical relay identification when motor reversal is active.
+
+| Test | Procedure | Expected |
+|---|---|---|
+| S01 | First boot, both released | Defaults 1500/1800 ms, normal/normal, position unknown, no output; storage defaults if no record |
+| S02 | Set times 1200/1600, refresh values/result | Applied, storage stored, no output |
+| S03 | Restart | Times preserved, no output, position unknown |
+| S04 | Both reversal settings normal; test local AUF/AB | AUF R1; AB R2 |
+| S05 | Switch reversal reversed, motor normal; local AUF/AB | AUF R2; AB R1 |
+| S06 | Switch reversed, motor normal; Zigbee UP/DOWN | UP R1; DOWN R2 |
+| S07 | Switch normal, motor reversed; local AUF/AB | AUF R2; AB R1 |
+| S08 | Switch normal, motor reversed; Zigbee UP/DOWN | UP R2; DOWN R1 |
+| S09 | Both reversed; local AUF/AB | AUF R1; AB R2 |
+| S10 | Both reversed; restart and readback | Both flags and times preserved, no output, position unknown |
+| S11 | Reference closed, target 50% via v136 command | Logical opening, R2, nominal 600 ms, estimated 50% |
+| S12 | At idle change switch reversal only | Position stays known, no output |
+| S13 | At idle change motor reversal only | Position becomes unknown, no output |
+| S14 | Restore normal/normal; restart | Both flags normal, times preserved, no auto motion |
+| S15 | Repeat STOP, fast reversal and held button startup tests | No spontaneous motion or overlap; v135 behavior |
+
+Wait at least 3 seconds after an ordinary pulse before testing the next command. Use independent output monitoring already established to identify R1/R2, do not infer physical relay identity from logical direction readback. Read back settings and calibration_result after every write; wait for released inputs and idle before a new command. A write during motion or queued motion is rejected by application (busy); tests cover this and invalid values in host harness. Do not intentionally corrupt actual flash or interrupt a write on live hardware. Mock tests cover CRC, failed reads/writes, readback mismatch and no-motion lockout; actual power-loss atomicity and real flash behavior are not independently validated. If storage fault occurs, stop testing and report; do not connect motor. Position is never persisted. No real travel time calibration or motor-connected release. 
