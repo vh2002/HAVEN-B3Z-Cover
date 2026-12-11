@@ -144,3 +144,26 @@ Target pulse lengths are nominal model values; actual task-loop and contact timi
 The operator reports all 12 UI position checks PASS on 2026-12-11, including reboot, both endpoint references, targets 50/25/75/0/100, local STOP, rejection without reference, and v135 local behavior. See [results](test-results/HAVEN-B3Z-v136-hardware-results.json). The UI checklist numbering is not the earlier repository P01–P12 matrix; do not claim independent electrical measurements or unreported tests.
 
 v137 (0.2.5 / 137) introduces HAVEN_B3Z_CALIBRATION_BENCH, requiring the existing virtual position/timing/wall flags. Model HAVEN-B3Z-CAL-TEST. Keep the 2 s pulse cap, 500 ms commanded OFF interval, input debounce and shared output ownership unchanged. Configuration only, no automatic motion. Separate volatile virtual times 100–2000 ms; defaults 1500/1800 ms. Changes allowed only when ready, armed, stopped, no pending command, no conflict, both inputs confirmed released. A changed duration invalidates the estimate; identical writes do not. Manual reference closed/open/unknown allowed under the same conditions; no motion; request resets to none. Invalid or busy writes restore the applied value. Zigbee transport acknowledgement alone is not application acceptance: refresh the application result and settings. Last commanded run duration and direction available after stopping (not physical feedback). No flash persistence, motor calibration or motor connection. Earlier profiles unchanged.
+
+### v137 isolated virtual calibration bench acceptance
+
+Only the existing enclosed motor-disconnected test unit; no connected load, no change to physical interlock, no global OTA index. Use exact model HAVEN-B3Z-CAL-TEST and converter `haven_b3z_calibration_bench.mjs`; software 0.2.5, OTA 137 from installed 136, manufacturer 4417, image type 48000. Retain the 2 s pulse cap, 500 ms commanded OFF interval and v135 debounce. The new times are deliberately virtual and volatile, NOT actual shutter travel settings.
+
+| Test | Procedure | Expected |
+|---|---|---|
+| C01 | Reboot, release both buttons | Default 1500/1800 ms, position 255, calibration result idle, outputs off |
+| C02 | Set virtual_open_time_ms = 1200, refresh values/result | Applied, 1200/1800, position unknown, no output |
+| C03 | Set virtual_close_time_ms = 1600, refresh | Applied, 1200/1600, no output |
+| C04 | Set virtual_reference = closed, refresh | Applied, position 0, request returns to none, no output |
+| C05 | Target 50% via v136 direct percentage command | UP nominal 600 ms, estimated 50%, last_run_ms approx. 600, direction opening |
+| C06 | Target 25% after idle/dead time | DOWN nominal 400 ms, estimated 25%, last_run_ms approx. 400, direction closing |
+| C07 | Set same open time again at released idle | Applied, position remains 25%, no output |
+| C08 | Set different open time (e.g. 1400) | Applied; estimate invalidated, no output |
+| C09 | Request 50% with unknown position | Denied, no output |
+| C10 | Set virtual_reference = open | Applied, position 100, no output |
+| C11 | Send raw out-of-range time (99 or 2001 ms) via developer console at idle | Invalid, readback unchanged; no output |
+| C12 | Attempt write during motion or queued motion, if practical | Busy, readback unchanged; existing motion not altered |
+| C13 | Set reference unknown at idle | Applied, position 255, no output |
+| C14 | Restart | Default virtual settings restored, unknown position, outputs off |
+
+For attribute access, endpoint 1 / closuresWindowCovering: 0xff07 and 0xff08 UINT16, 0xff09 ENUM8 (closed=1, open=2, unknown=3), 0xff0a result ENUM8, 0xff0b last run UINT32, 0xff0c direction ENUM8. Read back the applied setting and calibration_result after every write. A ZCL write acknowledgement or optimistic converter value alone is not evidence that the application accepted it. Short runs make C12 difficult manually; the software harness exercises both moving and queued states. Do not force physical contact faults. No actual motor position calibration, persistence or motor use in v137. All motor and electrical release gates remain in force.
