@@ -18,6 +18,7 @@ typedef struct {
 void hrc_init(hr_controller *r, uint32_t now);
 bool hrc_commission(hr_controller *r, const hr_settings *s, uint32_t now, uint8_t raw);
 bool hrc_reference(hr_controller *r, uint8_t percent, uint8_t raw);
+bool hrc_forget_reference(hr_controller *r, uint8_t raw);
 void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool stable);
 bool hrc_target(hr_controller *r, uint32_t now, uint8_t raw, uint8_t target);
 uint8_t hrc_output(const hr_controller *r);

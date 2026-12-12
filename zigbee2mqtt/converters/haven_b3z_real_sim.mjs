@@ -48,7 +48,7 @@ const fields = [
     {name:"switch_reversal", id:0xff23, type:0x30, lookup:{normal:0,reversed:1}, writable:true},
     {name:"motor_reversal", id:0xff24, type:0x30, lookup:{normal:0,reversed:1}, writable:true},
     {name:"apply_settings", id:0xff25, type:0x30, lookup:{none:0,apply:1}, writable:true, trigger:true},
-    {name:"reference_position", id:0xff26, type:0x30, lookup:{none:0,closed:1,open:2}, writable:true, trigger:true},
+    {name:"reference_position", id:0xff26, type:0x30, lookup:{none:0,closed:1,open:2,unknown:3}, writable:true, trigger:true},
     {name:"configuration_result", id:0xff27, type:0x30, lookup:{idle:0,applied:1,busy:2,invalid:3,storage_error:4}},
     {name:"simulated_output", id:0xff28, type:0x20, lookup:{off:0,relay_1:1,relay_2:2}},
     {name:"commissioned", id:0xff29, type:0x20, lookup:{no:0,yes:1}},
@@ -68,6 +68,7 @@ const expose = f => {
     const mode = f.writable ? access.ALL : access.STATE_GET;
     const desc = f.diagnosticTime ? "Last simulated commanded-on duration, not endpoint or motor feedback." : f.seconds ? (f.writable ? "Staged simulation time; apply explicitly. Zero is unconfigured." :
         "Applied simulation time; zero is unconfigured.") :
+        f.name==="reference_position" ? "Explicit reference or invalidation at idle; never moves the output." :
         f.trigger ? "One-shot simulation request; verify result and applied readback." :
         f.writable ? "Staged simulation setting; apply explicitly." : "Simulation diagnostic, not physical feedback.";
     return (f.seconds ? e.numeric(f.name,mode).withUnit("s").withValueMin(0).withValueMax(f.diagnosticTime?4294967.295:180).withValueStep(0.1) :

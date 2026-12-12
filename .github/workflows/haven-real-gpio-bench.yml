@@ -17,5 +17,16 @@ jobs:
           make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 HAVEN_B3Z_WALL_BENCH=1 HAVEN_B3Z_TIMING_BENCH=1 HAVEN_B3Z_REAL_SHADOW=1 HAVEN_B3Z_REAL_PERSIST=1 HAVEN_B3Z_REAL_GPIO_BENCH=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=0.2.8 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-REAL-GPIO-TEST;' IMAGE_TYPE=48000 FILE_VERSION=140
           test -f build/telink/bin/tlc_switch.bin
           test ! -f build/telink/bin/tlc_switch.ota
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test capped GPIO converter
+        run: |
+          mkdir -p /tmp/haven-gpio-z2m
+          cp zigbee2mqtt/converters/{haven_b3z_real_sim,haven_b3z_real_gpio_bench,test_haven_b3z_real_gpio_bench}.mjs /tmp/haven-gpio-z2m/
+          cd /tmp/haven-gpio-z2m
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact zigbee-herdsman-converters@26.139.0 zigbee-herdsman@11.3.0
+          node test_haven_b3z_real_gpio_bench.mjs
       - if: always()
-        run: rm -rf build/telink
+        run: rm -rf build/telink /tmp/haven-gpio-z2m

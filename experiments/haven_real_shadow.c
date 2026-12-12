@@ -264,8 +264,11 @@ void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
             hrc_commission(&sim, &s, hal_millis(), 3) ? 1 : 3;
 #endif
     } else {
-        result = (ref_request == 1 || ref_request == 2) &&
-            hrc_reference(&sim, ref_request == 1 ? 0 : 100, 3) ? 1 : 3;
+        if (ref_request == 3)
+            result = hrc_forget_reference(&sim, 3) ? 1 : 3;
+        else
+            result = (ref_request == 1 || ref_request == 2) &&
+                hrc_reference(&sim, ref_request == 1 ? 0 : 100, 3) ? 1 : 3;
     }
     if (attr == RS_APPLY) apply_request = 0;
     else ref_request = 0;

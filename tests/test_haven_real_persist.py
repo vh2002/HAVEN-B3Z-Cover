@@ -141,8 +141,17 @@ int main(void) {
     assert(cmd(5,&target,1)==HAL_ZIGBEE_ACTION_DENIED);
     write8(RS_REFERENCE,1);
     assert(result==1 && lift==100 && !ref_request);
+    write8(RS_REFERENCE,3);
+    assert(result==1 && lift==255 && !mask && !ref_request && writes==1);
+    assert(cmd(5,&target,1)==HAL_ZIGBEE_ACTION_DENIED);
+    write8(RS_REFERENCE,2);
+    assert(result==1 && lift==0 && !mask && writes==1);
+    write8(RS_REFERENCE,1);
+    assert(result==1 && lift==100 && !mask && writes==1);
     assert(cmd(5,&target,1)==HAL_ZIGBEE_CMD_PROCESSED && mask==1);
     step(36600,3,1); assert(lift==50);
+    write8(RS_REFERENCE,3);
+    assert(result==2 && lift==50 && mask==1 && !ref_request && writes==1);
     write32(RS_UP,60000);
     write8(RS_APPLY,1);
     assert(result==2 && sim.settings.up_ms==72000);

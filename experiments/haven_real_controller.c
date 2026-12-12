@@ -24,6 +24,13 @@ bool hrc_reference(hr_controller *r, uint8_t percent, uint8_t raw) {
     return r->commissioned && !r->fault && r->arbiter.armed &&
            idle_released(r, raw) && hp_reference(&r->position, percent);
 }
+bool hrc_forget_reference(hr_controller *r, uint8_t raw) {
+    if (!r->commissioned || r->fault || !r->arbiter.armed || !idle_released(r, raw))
+        return false;
+    r->position.known = false;
+    r->position.started_known = false;
+    return true;
+}
 static void finish(hr_controller *r, uint32_t now, bool invalidate) {
     hp_end(&r->position, now);
     hr_cancel(&r->deadline);
