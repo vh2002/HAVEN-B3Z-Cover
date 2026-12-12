@@ -1,7 +1,11 @@
 #include "haven_real_output.h"
 
 /* Retain the v139 tested software delay; contact timing is independent. */
+#ifdef HAVEN_B3Z_FULL_TRAVEL_TEST
+#define HRO_DEAD_MS 1000u
+#else
 #define HRO_DEAD_MS 500u
+#endif
 
 void hro_init(hr_output *o, hr_output_io io) {
     *o = (hr_output){.io=io};

@@ -1,0 +1,21 @@
+name: HAVEN B3Z v140 full-travel qualification compile (no OTA)
+on:
+  push:
+    branches: [b3z-input-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C src/telink tools/sdk
+      - run: make -C src/telink tools/toolchain
+      - name: Compile non-energizing full-travel qualification (no OTA)
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 HAVEN_B3Z_WALL_BENCH=1 HAVEN_B3Z_TIMING_BENCH=1 HAVEN_B3Z_REAL_SHADOW=1 HAVEN_B3Z_REAL_PERSIST=1 HAVEN_B3Z_FULL_TRAVEL_TEST=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=0.2.8 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-FULL-TEST;' IMAGE_TYPE=48000 FILE_VERSION=140
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - if: always()
+        run: rm -rf build/telink

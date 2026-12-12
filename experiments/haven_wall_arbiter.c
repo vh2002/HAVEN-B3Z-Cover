@@ -1,6 +1,6 @@
 #include "haven_wall_arbiter.h"
 
-#ifdef HAVEN_B3Z_TIMING_BENCH
+#if defined(HAVEN_B3Z_TIMING_BENCH) && !defined(HAVEN_B3Z_FULL_TRAVEL_TEST)
 #define DEAD_MS 500u
 #else
 #define DEAD_MS 1000u

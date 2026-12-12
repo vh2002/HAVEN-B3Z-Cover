@@ -19,6 +19,14 @@
 #ifdef HAVEN_B3Z_REAL_PERSIST
 #include "hal/nvm.h"
 #include "device_config/nvm_items.h"
+#ifdef HAVEN_B3Z_FULL_TRAVEL_TEST
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+#error Full-travel qualification must not energize the B3Z relay pins
+#endif
+#define REAL_SETTINGS_ITEM NV_ITEM_HAVEN_B3Z_FULL_TEST_SETTINGS
+#else
+#define REAL_SETTINGS_ITEM NV_ITEM_HAVEN_B3Z_REAL_SETTINGS
+#endif
 #define RS_STORAGE 0xff2b
 #define RS_APPLIED_UP 0xff2c
 #define RS_APPLIED_DOWN 0xff2d
@@ -141,8 +149,8 @@ static void storage_fault(void) {
 static bool save_settings(const hr_settings *s) {
     uint8_t record[HR_RECORD_SIZE], back[HR_RECORD_SIZE];
     if (!complete_settings(s) || !hr_encode(s, record)) return false;
-    if (hal_nvm_write(NV_ITEM_HAVEN_B3Z_REAL_SETTINGS, HR_RECORD_SIZE, record) != HAL_NVM_SUCCESS ||
-        hal_nvm_read(NV_ITEM_HAVEN_B3Z_REAL_SETTINGS, HR_RECORD_SIZE, back) != HAL_NVM_SUCCESS)
+    if (hal_nvm_write(REAL_SETTINGS_ITEM, HR_RECORD_SIZE, record) != HAL_NVM_SUCCESS ||
+        hal_nvm_read(REAL_SETTINGS_ITEM, HR_RECORD_SIZE, back) != HAL_NVM_SUCCESS)
         return false;
     for (unsigned i = 0; i < HR_RECORD_SIZE; i++)
         if (record[i] != back[i]) return false;
@@ -151,7 +159,7 @@ static bool save_settings(const hr_settings *s) {
 static void restore_settings(void) {
     uint8_t record[HR_RECORD_SIZE];
     hr_settings s;
-    hal_nvm_status_t status = hal_nvm_read(NV_ITEM_HAVEN_B3Z_REAL_SETTINGS, HR_RECORD_SIZE, record);
+    hal_nvm_status_t status = hal_nvm_read(REAL_SETTINGS_ITEM, HR_RECORD_SIZE, record);
     storage = RS_STORAGE_EMPTY;
     if (status == HAL_NVM_NOT_FOUND) return;
     if (status != HAL_NVM_SUCCESS || !hr_decode(record, &s) || !complete_settings(&s) ||

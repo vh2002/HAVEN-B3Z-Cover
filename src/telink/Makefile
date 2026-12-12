@@ -225,6 +225,17 @@ ifeq ($(HAVEN_B3Z_REAL_PERSIST),1)
     DEVICE_DEFS += -DHAVEN_B3Z_REAL_PERSIST=1
 endif
 
+# Full-travel qualification build uses the symbolic target only.
+ifeq ($(HAVEN_B3Z_FULL_TRAVEL_TEST),1)
+    ifneq ($(HAVEN_B3Z_REAL_PERSIST),1)
+        $(error HAVEN full travel test requires REAL_PERSIST=1)
+    endif
+    ifeq ($(HAVEN_B3Z_REAL_GPIO_BENCH),1)
+        $(error HAVEN full travel test excludes physical GPIO)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_FULL_TRAVEL_TEST=1
+endif
+
 # Physical GPIO binding compile check; retains legacy 2-second ceiling.
 ifeq ($(HAVEN_B3Z_REAL_GPIO_BENCH),1)
     ifneq ($(HAVEN_B3Z_REAL_PERSIST),1)
