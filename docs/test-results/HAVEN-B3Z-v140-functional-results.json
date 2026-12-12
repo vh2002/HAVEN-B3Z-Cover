@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-12",
+  "firmware": "0.2.8 / 140",
+  "model": "HAVEN-B3Z-FULL-GPIO",
+  "package_commit": "37ad255aac073573c6bd7e4d047334873e541057",
+  "reviewed_source": "e425766f08724fd3cafc1a1d52f2ab9c18a56136",
+  "workflow_run": 48917447423,
+  "artifact_id": 16590889240,
+  "device": "Küche - Rolladen",
+  "evidence": "Operator checklist; prior screenshot confirms online device, model, converter and firmware 140. No independent measurement records or new load-disconnection confirmation supplied.",
+  "tests": [
+    {
+      "id": "F01",
+      "label": "OTA und Converter korrekt erkannt",
+      "result": "PASS"
+    },
+    {
+      "id": "F02",
+      "label": "Beide Ausgänge nach Neustart AUS",
+      "result": "PASS"
+    },
+    {
+      "id": "F03",
+      "label": "Konfiguration übernehmen und auslesen",
+      "result": "PASS"
+    },
+    {
+      "id": "F04",
+      "label": "Vollständige Fahrzeiten AUF und AB am Prüfstand",
+      "result": "PASS"
+    },
+    {
+      "id": "F05",
+      "label": "Zwischenpositionen 25 %, 50 % und 75 %",
+      "result": "PASS"
+    },
+    {
+      "id": "F06",
+      "label": "STOP über Zigbee2MQTT und HA",
+      "result": "PASS"
+    },
+    {
+      "id": "F07",
+      "label": "Richtungswechsel und wiederholte Befehle",
+      "result": "PASS"
+    },
+    {
+      "id": "F08",
+      "label": "Wandtaster inklusive STOP-Funktion",
+      "result": "PASS"
+    },
+    {
+      "id": "F09",
+      "label": "Tasterkonflikt und gehaltener Taster beim Neustart",
+      "result": "PASS"
+    },
+    {
+      "id": "F10",
+      "label": "Taster- und Motorumkehr unabhängig voneinander",
+      "result": "PASS"
+    },
+    {
+      "id": "F11",
+      "label": "Ungültige Parameter werden abgewiesen",
+      "result": "PASS"
+    },
+    {
+      "id": "F12",
+      "label": "Persistenz nach Spannungsunterbrechung",
+      "result": "PASS"
+    },
+    {
+      "id": "F13",
+      "label": "Referenzierung und unbekannte Position",
+      "result": "PASS"
+    },
+    {
+      "id": "F14",
+      "label": "Home-Assistant-Integration",
+      "result": "OPEN"
+    }
+  ],
+  "summary": {
+    "pass": 13,
+    "open": 1,
+    "fail": 0
+  },
+  "software_acceptance_complete": false,
+  "independent_electrical_verification": false,
+  "production_release": false
+}
