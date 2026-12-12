@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-12",
+  "source_commit": "a91234d2227aea4110d639da57ee11eb3646c103",
+  "software_workflows": [
+    {
+      "name": "HAVEN B3Z v140 symbolic target compile (no OTA)",
+      "id": 48910048386,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z input probe compile",
+      "id": 48910048328,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z standard cover UI bench compile (no OTA)",
+      "id": 48910048314,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 persistent symbolic target compile (no OTA)",
+      "id": 48910048530,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z persistent settings bench compile (no OTA)",
+      "id": 48910048335,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual position bench compile (no OTA)",
+      "id": 48910048308,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual calibration bench compile (no OTA)",
+      "id": 48910048729,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 GPIO binding compile (no OTA)",
+      "id": 48910048334,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z wall bench compile (no OTA)",
+      "id": 48910048345,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "test",
+      "id": 48910048326,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "scope": "Software validation of long-travel symbolic profile and capped GPIO compile/test profile only",
+  "operator_report": "Operator reports successful motor-connected functional trials from v131 onward; not new independent electrical validation.",
+  "physical_output_ceiling_ms": 2000,
+  "full_stroke_motor_firmware_released": false,
+  "ota_released": false,
+  "hardware_findings": [
+    {
+      "source": "https://ww1.nous.technology/product/b3z.html",
+      "finding": "General two-channel switch, 10 A per channel, 16 A total. No explicit motor-load rating established."
+    },
+    {
+      "source": "https://ww1.nous.technology/product/b4z.html",
+      "finding": "Intended for curtain/blind control; same published maximum current. This does not establish hardware equivalence."
+    },
+    {
+      "source": "https://schellenberg-shop.de/rohrmotor-maxi-standard-10-nm/90102",
+      "finding": "MAXI STANDARD 10 Nm: 112 W, 0.6 A, 4 min maximum operating duration, mechanical endpoints."
+    },
+    {
+      "source": "https://www.schellenberg.de/rollladenantriebe/rollladenmotoren/rollladenmotoren-standard/20615/",
+      "finding": "MAXI STANDARD 15 Nm: mechanical end positions, intended for roller-shutter switch or timer."
+    }
+  ],
+  "remaining": [
+    "Evidence of suitability of exact B3Z hardware for motor load and starting current or use a motor-rated independently interlocked output stage.",
+    "Motor-compatible reversal interval and independent measurement of physical break-before-make including abnormal operation.",
+    "Hardware acceptance on isolated test setup before production release."
+  ],
+  "release_decision": "Software baseline complete; hardware release remains open. Do not treat repeated software tests as hardware approval. No additional simulated stages required merely to bypass this blocker."
+}
