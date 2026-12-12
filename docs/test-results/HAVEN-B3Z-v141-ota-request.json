@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-12",
+  "reviewed_source": "1fcc613b8855fe6339d0e0e400846db3fda9bcec",
+  "firmware": "1.0.0-rc.1",
+  "file_version": 141,
+  "model": "HAVEN-B3Z-COVER",
+  "scope": "isolated load-disconnected functional qualification",
+  "production_release": false,
+  "motor_connected_acceptance": false,
+  "verified_workflows": [
+    {
+      "name": "HAVEN B3Z input probe compile",
+      "id": 49023357821,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 full-travel qualification compile (no OTA)",
+      "id": 49023357826,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z bench host regression (no OTA)",
+      "id": 49023357948,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual position bench compile (no OTA)",
+      "id": 49023357812,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z persistent settings bench compile (no OTA)",
+      "id": 49023357838,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z wall bench compile (no OTA)",
+      "id": 49023357843,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z standard cover UI bench compile (no OTA)",
+      "id": 49023357823,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 symbolic target compile (no OTA)",
+      "id": 49023357833,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 full GPIO candidate compile (no OTA)",
+      "id": 49023357893,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual calibration bench compile (no OTA)",
+      "id": 49023357817,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 GPIO binding compile (no OTA)",
+      "id": 49023357880,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 persistent symbolic target compile (no OTA)",
+      "id": 49023357846,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v141 release candidate compile and clean UI (no OTA)",
+      "id": 49023357931,
+      "conclusion": "success"
+    },
+    {
+      "name": "test",
+      "id": 49023357844,
+      "conclusion": "success"
+    }
+  ],
+  "envelopes": [
+    {
+      "source": "HAVEN v140",
+      "manufacturer_id": 4417,
+      "image_type": 48000,
+      "file_version": 141
+    },
+    {
+      "source": "NOUS stock TS0002 / _TZ3000_aaifmpuq HW1 app130 only",
+      "manufacturer_id": 4417,
+      "image_type": 54179,
+      "file_version": 4294967295
+    }
+  ],
+  "notes": "Manual per-device qualification only. No global OTA index. Stock migration previously demonstrated only with earlier diagnostic firmware; direct stock-to-v141 remains untested. Both envelopes carry identical RC firmware."
+}
