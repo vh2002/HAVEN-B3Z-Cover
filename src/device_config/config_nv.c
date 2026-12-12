@@ -44,7 +44,7 @@ void device_config_read_from_nv() {
 #ifdef HAVEN_B3Z_FULL_GPIO_CANDIDATE
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-FULL-GPIO;";
 #elif defined(HAVEN_B3Z_FULL_TRAVEL_TEST)
-    const char diag_config[] = "aaifmpuq;HAVEN-B3Z-FULL-TEST;"
+    const char diag_config[] = "aaifmpuq;HAVEN-B3Z-FULL-TEST;";
 #elif defined(HAVEN_B3Z_REAL_GPIO_BENCH)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-REAL-GPIO-TEST;";
 #elif defined(HAVEN_B3Z_REAL_PERSIST)

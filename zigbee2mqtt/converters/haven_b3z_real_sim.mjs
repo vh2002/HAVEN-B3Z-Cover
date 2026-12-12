@@ -101,7 +101,7 @@ const configTo = {
         let raw;
         if(f.seconds){
             if(typeof value!=="number"||!Number.isFinite(value)||value<0.1||value>180)
-                throw new Error("Time must be from 0.1 to 180 seconds (simulation only)");
+                throw new Error("Time must be from 0.1 to 180 seconds (development profile)");
             raw=Math.round(value*1000);
             if(Math.abs(value*1000-raw)>1e-6)throw new Error("Use at most three decimal places");
         }else{
@@ -132,8 +132,9 @@ async function readAll(ep){
 }
 // Construct independent expose instances for both fingerprints. Preserve
 // zigbee-herdsman-converters' expose prototypes and methods.
-export function makeRealDefinition(gpioBench=false) {
-    const model = gpioBench ? "HAVEN-B3Z-REAL-GPIO-TEST" : "HAVEN-B3Z-REAL-SET-SIM";
+export function makeRealDefinition(gpioBench=false, fullCandidate=false) {
+    if(fullCandidate && !gpioBench) throw new Error("Full GPIO candidate requires GPIO definition");
+    const model = fullCandidate ? "HAVEN-B3Z-FULL-GPIO" : gpioBench ? "HAVEN-B3Z-REAL-GPIO-TEST" : "HAVEN-B3Z-REAL-SET-SIM";
     const rename = name => gpioBench && name==="simulated_output" ? "commanded_output" : name;
     const unrename = name => gpioBench && name==="commanded_output" ? "simulated_output" : name;
     const from = gpioBench ? {
@@ -161,7 +162,7 @@ export function makeRealDefinition(gpioBench=false) {
     return {
         fingerprint:[{modelID:model,manufacturerName:"aaifmpuq"}],
         model,vendor:"HAVEN",ota:false,
-        description:gpioBench?"Compile-only capped GPIO bench, 2 s pulse ceiling; not for full-stroke use":
+        description:fullCandidate?"Compile-only full-travel GPIO candidate for isolated qualification; no motor approval":gpioBench?"Compile-only capped GPIO bench, 2 s pulse ceiling; not for full-stroke use":
             "v140 symbolic real-travel simulation (NO physical relay output)",
         exposes:[e.cover_position(),e.binary("position_known",access.STATE,true,false)
             .withCategory("diagnostic").withDescription(gpioBench?"Whether the time-based bench estimate is known":
