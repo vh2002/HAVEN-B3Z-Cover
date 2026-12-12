@@ -130,20 +130,52 @@ async function readAll(ep){
     await ep.read(cluster,[attribute]);
     for(let i=0;i<fields.length;i+=5)await ep.read(cluster,fields.slice(i,i+5).map(f=>f.id));
 }
-export default {
-    fingerprint:[{modelID:"HAVEN-B3Z-REAL-SET-SIM",manufacturerName:"aaifmpuq"}],
-    model:"HAVEN-B3Z-REAL-SET-SIM",vendor:"HAVEN",ota:false,
-    description:"v140 symbolic real-travel simulation (NO physical relay output)",
-    exposes:[e.cover_position(),e.binary("position_known",access.STATE,true,false)
-        .withCategory("diagnostic").withDescription("Whether the simulated position is known"),...fields.map(expose)],
-    fromZigbee:[coverFrom,configFrom],toZigbee:[coverTo,configTo],
-    configure:async(device,coordinatorEndpoint)=>{
-        const ep=device.getEndpoint(1);
-        await ep.bind(cluster,coordinatorEndpoint);
-        await ep.configureReporting(cluster,[{attribute,minimumReportInterval:1,maximumReportInterval:30,reportableChange:1}]);
-        await readAll(ep);
-    },
-    onEvent:async(event)=>{
-        if(event.type==="deviceAnnounce"||event.type==="start")await readAll(event.data.device.getEndpoint(1));
-    },
-};
+// Construct independent expose instances for both fingerprints. Preserve
+// zigbee-herdsman-converters' expose prototypes and methods.
+export function makeRealDefinition(gpioBench=false) {
+    const model = gpioBench ? "HAVEN-B3Z-REAL-GPIO-TEST" : "HAVEN-B3Z-REAL-SET-SIM";
+    const rename = name => gpioBench && name==="simulated_output" ? "commanded_output" : name;
+    const unrename = name => gpioBench && name==="commanded_output" ? "simulated_output" : name;
+    const from = gpioBench ? {
+        ...configFrom,
+        convert:(...args)=>{
+            const result=configFrom.convert(...args);
+            return result && Object.fromEntries(Object.entries(result).map(([k,v])=>[rename(k),v]));
+        },
+    } : configFrom;
+    const to = gpioBench ? {
+        ...configTo,
+        key:configTo.key.map(rename),
+        convertSet:(entity,key,value,...args)=>configTo.convertSet(entity,unrename(key),value,...args),
+        convertGet:(entity,key,...args)=>configTo.convertGet(entity,unrename(key),...args),
+    } : configTo;
+    const configExposes=fields.map(f=>{
+        const item=expose({...f,name:rename(f.name)});
+        if(gpioBench) {
+            if(f.name==="simulated_output") item.withDescription("Commanded GPIO mask; not contact feedback");
+            else if(f.name==="last_run_time") item.withDescription("Last commanded GPIO-on time, not measured motor travel");
+            else if(item.description) item.withDescription(item.description.replaceAll("simulation","bench").replaceAll("Simulation","Bench"));
+        }
+        return item;
+    });
+    return {
+        fingerprint:[{modelID:model,manufacturerName:"aaifmpuq"}],
+        model,vendor:"HAVEN",ota:false,
+        description:gpioBench?"Compile-only capped GPIO bench, 2 s pulse ceiling; not for full-stroke use":
+            "v140 symbolic real-travel simulation (NO physical relay output)",
+        exposes:[e.cover_position(),e.binary("position_known",access.STATE,true,false)
+            .withCategory("diagnostic").withDescription(gpioBench?"Whether the time-based bench estimate is known":
+                "Whether the simulated position is known"),...configExposes],
+        fromZigbee:[coverFrom,from],toZigbee:[coverTo,to],
+        configure:async(device,coordinatorEndpoint)=>{
+            const ep=device.getEndpoint(1);
+            await ep.bind(cluster,coordinatorEndpoint);
+            await ep.configureReporting(cluster,[{attribute,minimumReportInterval:1,maximumReportInterval:30,reportableChange:1}]);
+            await readAll(ep);
+        },
+        onEvent:async(event)=>{
+            if(event.type==="deviceAnnounce"||event.type==="start")await readAll(event.data.device.getEndpoint(1));
+        },
+    };
+}
+export default makeRealDefinition();
