@@ -1,6 +1,6 @@
-/* Only included in the compile-only, two-second GPIO bench variant.
- * Use the same exact factory-map gate and HAL as the v139 wall adapter.
- * No relay-contact feedback. No claim of motor suitability. */
+/* Compile-only GPIO backends: capped bench and separate full-travel
+ * candidate. Use the same factory-map gate and HAL as v139.
+ * No relay-contact feedback or motor suitability claim. */
 #include "hal/gpio.h"
 
 static hal_gpio_pin_t real_pin_1, real_pin_2;

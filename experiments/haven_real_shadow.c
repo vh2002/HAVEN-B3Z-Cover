@@ -1,5 +1,6 @@
-/* Compile-only symbolic v140 Telink adapter. No output GPIO calls.
- * The only output is a diagnostic byte, not relay actuation. */
+/* v140 target integration. Symbolic by default; only the separately
+ * selected GPIO bench and full GPIO candidate bind physical pins.
+ * The full GPIO candidate is compile-only, not an accepted motor release. */
 #include "haven_real_controller.h"
 #include "hal/timer.h"
 #include "hal/zigbee.h"
@@ -19,9 +20,14 @@
 #ifdef HAVEN_B3Z_REAL_PERSIST
 #include "hal/nvm.h"
 #include "device_config/nvm_items.h"
-#ifdef HAVEN_B3Z_FULL_TRAVEL_TEST
+#if defined(HAVEN_B3Z_FULL_GPIO_CANDIDATE)
+#if !defined(HAVEN_B3Z_FULL_TRAVEL_TEST) || defined(HAVEN_B3Z_REAL_GPIO_BENCH)
+#error Full GPIO candidate requires full-travel timing and excludes capped GPIO bench
+#endif
+#define REAL_SETTINGS_ITEM NV_ITEM_HAVEN_B3Z_FULL_GPIO_SETTINGS
+#elif defined(HAVEN_B3Z_FULL_TRAVEL_TEST)
 #ifdef HAVEN_B3Z_REAL_GPIO_BENCH
-#error Full-travel qualification must not energize the B3Z relay pins
+#error Full-travel qualification excludes capped GPIO bench
 #endif
 #define REAL_SETTINGS_ITEM NV_ITEM_HAVEN_B3Z_FULL_TEST_SETTINGS
 #else
@@ -41,7 +47,7 @@
 static hr_output output;
 static uint8_t output_mask, last_direction, output_fault;
 static uint32_t last_ms;
-#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+#if defined(HAVEN_B3Z_REAL_GPIO_BENCH) || defined(HAVEN_B3Z_FULL_GPIO_CANDIDATE)
 #include "haven_real_gpio_bench.c"
 #endif
 static uint32_t applied_up, applied_down, applied_limit;
@@ -61,14 +67,14 @@ static bool ready;
 #ifdef HAVEN_B3Z_REAL_PERSIST
 static void output_clear(void *ctx) {
     (void)ctx;
-#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+#if defined(HAVEN_B3Z_REAL_GPIO_BENCH) || defined(HAVEN_B3Z_FULL_GPIO_CANDIDATE)
     real_gpio_clear();
 #endif
     output_mask = 0;
 }
 static void output_set(void *ctx, uint8_t next) {
     (void)ctx;
-#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+#if defined(HAVEN_B3Z_REAL_GPIO_BENCH) || defined(HAVEN_B3Z_FULL_GPIO_CANDIDATE)
     real_gpio_set(next);
 #endif
     output_mask = next;
@@ -213,7 +219,7 @@ void haven_wall_init(void) {
     storage = RS_STORAGE_EMPTY;
     output_mask = last_direction = output_fault = 0;
     last_ms = 0;
-#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+#if defined(HAVEN_B3Z_REAL_GPIO_BENCH) || defined(HAVEN_B3Z_FULL_GPIO_CANDIDATE)
     if (ready) ready = real_gpio_init();
 #endif
     if (ready) {
