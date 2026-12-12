@@ -22,6 +22,7 @@ static void off(hr_output *o, hr_controller *r) {
         r->position.moving = o->direction;
         hp_end(&r->position, o->off_since);
     }
+    o->last_direction = o->direction;
     o->direction = HW_IDLE;
 }
 static bool trip(hr_output *o, hr_controller *r) {

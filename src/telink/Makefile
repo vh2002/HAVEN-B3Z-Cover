@@ -225,6 +225,14 @@ ifeq ($(HAVEN_B3Z_REAL_PERSIST),1)
     DEVICE_DEFS += -DHAVEN_B3Z_REAL_PERSIST=1
 endif
 
+# Physical GPIO binding compile check; retains legacy 2-second ceiling.
+ifeq ($(HAVEN_B3Z_REAL_GPIO_BENCH),1)
+    ifneq ($(HAVEN_B3Z_REAL_PERSIST),1)
+        $(error HAVEN GPIO bench requires REAL_PERSIST=1)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_REAL_GPIO_BENCH=1
+endif
+
 # Isolated motor-disconnected B3Z cover test only.
 ifeq ($(HAVEN_B3Z_COVER_BENCH),1)
     DEVICE_DEFS += -DHAVEN_B3Z_COVER_BENCH=1

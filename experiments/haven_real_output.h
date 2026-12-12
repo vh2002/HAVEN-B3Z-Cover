@@ -13,7 +13,7 @@ typedef struct {
 typedef struct {
     hr_output_io io;
     uint8_t applied;
-    hw_cmd direction;
+    hw_cmd direction, last_direction;
     uint32_t off_since, on_since, last_run_ms;
     bool fault;
 } hr_output;

@@ -60,14 +60,17 @@ const fields = [
     {name:"applied_switch_reversal", id:0xff2f, type:0x30, lookup:{normal:0,reversed:1,unknown:255}},
     {name:"applied_motor_reversal", id:0xff30, type:0x30, lookup:{normal:0,reversed:1,unknown:255}},
     {name:"settings_pending", id:0xff31, type:0x20, lookup:{no:0,yes:1}},
+    {name:"last_run_time", id:0xff32, type:0x23, seconds:true, diagnosticTime:true},
+    {name:"last_run_direction", id:0xff33, type:0x30, lookup:{none:0,opening:1,closing:2}},
+    {name:"output_fault", id:0xff34, type:0x20, lookup:{no:0,yes:1}},
 ];
 const expose = f => {
     const mode = f.writable ? access.ALL : access.STATE_GET;
-    const desc = f.seconds ? (f.writable ? "Staged simulation time; apply explicitly. Zero is unconfigured." :
+    const desc = f.diagnosticTime ? "Last simulated commanded-on duration, not endpoint or motor feedback." : f.seconds ? (f.writable ? "Staged simulation time; apply explicitly. Zero is unconfigured." :
         "Applied simulation time; zero is unconfigured.") :
         f.trigger ? "One-shot simulation request; verify result and applied readback." :
         f.writable ? "Staged simulation setting; apply explicitly." : "Simulation diagnostic, not physical feedback.";
-    return (f.seconds ? e.numeric(f.name,mode).withUnit("s").withValueMin(0).withValueMax(180).withValueStep(0.1) :
+    return (f.seconds ? e.numeric(f.name,mode).withUnit("s").withValueMin(0).withValueMax(f.diagnosticTime?4294967.295:180).withValueStep(0.1) :
         e.enum(f.name,mode,Object.keys(f.lookup))).withCategory(f.writable?"config":"diagnostic").withDescription(desc);
 };
 const configFrom = {
@@ -79,7 +82,7 @@ const configFrom = {
             const raw=msg.data[f.id];
             if(raw===undefined)continue;
             if(f.seconds){
-                if(Number.isInteger(raw)&&raw>=0&&raw<=180000)out[f.name]=raw/1000;
+                if(Number.isInteger(raw)&&raw>=0&&raw<=(f.diagnosticTime?0xffffffff:180000))out[f.name]=raw/1000;
             }else{
                 const match=Object.entries(f.lookup).find(([,v])=>v===raw);
                 if(match)out[f.name]=match[0];

@@ -26,6 +26,16 @@
 #define RS_APPLIED_SWITCH 0xff2f
 #define RS_APPLIED_MOTOR 0xff30
 #define RS_DIRTY 0xff31
+#define RS_LAST_MS 0xff32
+#define RS_LAST_DIR 0xff33
+#define RS_OUTPUT_FAULT 0xff34
+#include "haven_real_output.h"
+static hr_output output;
+static uint8_t output_mask, last_direction, output_fault;
+static uint32_t last_ms;
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+#include "haven_real_gpio_bench.c"
+#endif
 static uint32_t applied_up, applied_down, applied_limit;
 static uint8_t applied_switch, applied_motor, dirty;
 #define RS_STORAGE_EMPTY 0u
@@ -40,6 +50,35 @@ static uint32_t staged_up, staged_down, staged_limit;
 static uint8_t staged_switch, staged_motor, apply_request, ref_request;
 static uint8_t result, mask, commissioned, fault, lift = HP_UNKNOWN;
 static bool ready;
+#ifdef HAVEN_B3Z_REAL_PERSIST
+static void output_clear(void *ctx) {
+    (void)ctx;
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+    real_gpio_clear();
+#endif
+    output_mask = 0;
+}
+static void output_set(void *ctx, uint8_t next) {
+    (void)ctx;
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+    real_gpio_set(next);
+#endif
+    output_mask = next;
+}
+static uint32_t output_clock(void *ctx) {
+    (void)ctx;
+    return hal_millis();
+}
+static void update_output(void) {
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+    /* The compile-only GPIO bench does not enable full-stroke actuation.
+       Stop and latch at the earlier legacy two-second ceiling. */
+    if (output.applied && (uint32_t)(hal_millis() - output.on_since) >= 2000u)
+        (void)trip(&output, &sim);
+#endif
+    (void)hro_apply(&output, &sim);
+}
+#endif
 
 static void notify(uint16_t attr) {
     hal_zigbee_notify_attribute_changed(1, ZCL_CLUSTER_WINDOW_COVERING, attr);
@@ -69,10 +108,20 @@ static void publish_config(void) {
 }
 #endif
 static void publish(void) {
+#ifdef HAVEN_B3Z_REAL_PERSIST
+    if (ready) update_output();
+#endif
     uint8_t p = hp_percent(&sim.position);
     publish_byte(&lift, p <= 100 ? 100u-p : HP_UNKNOWN,
                  ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE);
+#ifdef HAVEN_B3Z_REAL_PERSIST
+    publish_byte(&mask, output_mask, RS_MASK);
+    publish_u32(&last_ms, output.last_run_ms, RS_LAST_MS);
+    publish_byte(&last_direction, output.last_direction, RS_LAST_DIR);
+    publish_byte(&output_fault, output.fault, RS_OUTPUT_FAULT);
+#else
     publish_byte(&mask, hrc_output(&sim), RS_MASK);
+#endif
     publish_byte(&commissioned, sim.commissioned, RS_COMMISSIONED);
     publish_byte(&fault, sim.fault, RS_FAULT);
 #ifdef HAVEN_B3Z_REAL_PERSIST
@@ -124,6 +173,7 @@ static void restore_settings(void) {
     storage = RS_STORAGE_STORED;
 }
 static uint8_t apply_settings(const hr_settings *s) {
+    if (output.fault) return 3;
     if (apply_request != 1 || staged_switch > 1 || staged_motor > 1 || !complete_settings(s))
         return 3;
     bool same = sim.commissioned && same_settings(&sim.settings, s);
@@ -157,7 +207,15 @@ void haven_wall_init(void) {
     ready = haven_input_raw_levels() <= 3;
 #ifdef HAVEN_B3Z_REAL_PERSIST
     storage = RS_STORAGE_EMPTY;
-    if (ready) restore_settings();
+    output_mask = last_direction = output_fault = 0;
+    last_ms = 0;
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+    if (ready) ready = real_gpio_init();
+#endif
+    if (ready) {
+        hro_init(&output, (hr_output_io){.clear_both=output_clear,.set_one=output_set,.millis=output_clock});
+        restore_settings();
+    }
     commissioned = sim.commissioned;
     fault = sim.fault;
     applied_up = sim.commissioned ? sim.settings.up_ms : 0;
@@ -177,7 +235,11 @@ void haven_wall_poll(void) {
 static bool released_idle(void) {
     return ready && haven_input_raw_levels() == 3 && haven_input_confirmed(3) &&
         sim.arbiter.moving == HW_IDLE && sim.arbiter.pending == HW_IDLE &&
-        !sim.deadline.active && !sim.target_active && !sim.arbiter.conflict;
+        !sim.deadline.active && !sim.target_active && !sim.arbiter.conflict
+#ifdef HAVEN_B3Z_REAL_PERSIST
+        && !output.applied
+#endif
+        ;
 }
 void haven_wall_calibration_attr_written(uint8_t endpoint, uint16_t attr) {
     if (endpoint != 1) return;
@@ -263,6 +325,9 @@ void haven_wall_add_to_endpoint(hal_zigbee_endpoint *endpoint) {
         {RS_APPLIED_SWITCH, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &applied_switch},
         {RS_APPLIED_MOTOR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &applied_motor},
         {RS_DIRTY, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &dirty},
+        {RS_LAST_MS, ZCL_DATA_TYPE_UINT32, ATTR_READONLY, 4, (uint8_t *)&last_ms},
+        {RS_LAST_DIR, ZCL_DATA_TYPE_ENUM8, ATTR_READONLY, 1, &last_direction},
+        {RS_OUTPUT_FAULT, ZCL_DATA_TYPE_UINT8, ATTR_READONLY, 1, &output_fault},
 #endif
     };
     endpoint->clusters[endpoint->cluster_count++] = (hal_zigbee_cluster){

@@ -13,7 +13,7 @@ def test_real_persistent_adapter(tmp_path):
         shutil.copyfile(ROOT / "src" / "telink" / name, source_dir / name)
     experiment = tmp_path / "experiments"
     experiment.mkdir()
-    for name in ("haven_wall_arbiter.h", "haven_wall_arbiter.c", "haven_position.h", "haven_position.c", "haven_real_travel.h", "haven_real_travel.c", "haven_real_controller.h", "haven_real_controller.c", "haven_real_shadow.c"):
+    for name in ("haven_wall_arbiter.h", "haven_wall_arbiter.c", "haven_position.h", "haven_position.c", "haven_real_travel.h", "haven_real_travel.c", "haven_real_controller.h", "haven_real_controller.c", "haven_real_output.h", "haven_real_output.c", "haven_real_shadow.c"):
         shutil.copyfile(ROOT / "experiments" / name, experiment / name)
     (experiment / "tuya_gpio_probe_telink.c").write_text(r"""
 #include <stdint.h>
@@ -80,7 +80,7 @@ hal_nvm_status_t hal_nvm_write(uint8_t item,uint16_t size,uint8_t *data) {
     return HAL_NVM_SUCCESS;
 }
 void hal_zigbee_notify_attribute_changed(uint8_t ep, uint16_t cluster, uint16_t attr) {
-    assert(ep==1 && cluster==0x0102 && (attr==8 || (attr>=RS_UP && attr<=RS_DIRTY)));
+    assert(ep==1 && cluster==0x0102 && (attr==8 || (attr>=RS_UP && attr<=RS_OUTPUT_FAULT)));
 }
 static void step(uint32_t t,uint8_t r,uint8_t expected) {
     now=t; raw=r;
@@ -123,7 +123,7 @@ int main(void) {
     for(unsigned i=0;i<6;i++)fixture.gpio.value[i]=valid[i];
     haven_diag_collect(); haven_input_init(); haven_wall_init();
     haven_wall_add_to_endpoint(&ep);
-    assert(ep.cluster_count==1 && clusters[0].attribute_count==20);
+    assert(ep.cluster_count==1 && clusters[0].attribute_count==23);
     step(20,3,0); step(40,3,0); step(60,3,0); step(80,3,0);
     assert(!commissioned && lift==255 && storage==RS_STORAGE_EMPTY && writes==0);
     assert(dirty && !applied_up && applied_switch==255);
@@ -150,22 +150,26 @@ int main(void) {
     assert(cmd(0,NULL,0)==HAL_ZIGBEE_ACTION_DENIED);
     step(54599,3,1);
     step(54600,3,0); assert(lift==25);
+    assert(last_ms==54000 && last_direction==HW_UP && !output_fault);
     step(55100,3,0);
     assert(cmd(1,NULL,0)==HAL_ZIGBEE_CMD_PROCESSED && mask==2);
     step(55200,0,0); /* unconfirmed conflict, no automatic restart */
+    assert(last_ms==100 && last_direction==HW_DOWN && !output_fault);
     step(55220,1,0); step(55240,1,0); step(55260,1,0);
     step(56000,1,0);
     step(56020,3,0); step(56040,3,0); step(56060,3,0); step(56080,3,0);
     write8(RS_REFERENCE,1);
     assert(lift==100);
     assert(cmd(0,NULL,0)==HAL_ZIGBEE_CMD_PROCESSED && mask==1);
-    step(156080,3,0); assert(fault && lift==255);
+    step(156080,3,0); assert(fault && lift==255 && output_fault);
+    write8(RS_APPLY,1); assert(result==3 && output_fault && !mask);
     assert(cmd(0,NULL,0)==HAL_ZIGBEE_ACTION_DENIED);
     haven_wall_init();
     assert(commissioned && !mask && lift==255 && staged_up==72000);
     assert(staged_down==84000 && staged_limit==100000 && storage==RS_STORAGE_STORED);
     assert(!dirty && applied_up==72000 && applied_switch==0);
     assert(!sim.arbiter.armed && !sim.target_active && !sim.deadline.active && writes==1);
+    assert(!output_fault && !last_ms && last_direction==HW_IDLE);
     /* Held input after boot cannot trigger a symbolic movement. */
     step(156100,1,0); step(156120,1,0); step(156140,1,0);
     step(156700,1,0); assert(!sim.arbiter.armed);
