@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-12",
+  "reviewed_source": "e425766f08724fd3cafc1a1d52f2ab9c18a56136",
+  "firmware": "0.2.8",
+  "file_version": 140,
+  "manufacturer_id": 4417,
+  "image_type": 48000,
+  "model": "HAVEN-B3Z-FULL-GPIO",
+  "scope": "isolated load-disconnected functional qualification",
+  "operator_request": "Letzte Tests mit der v140 OTA vor der finalen Version",
+  "production_release": false,
+  "motor_connected_acceptance": false,
+  "verified_workflows": [
+    {
+      "name": "HAVEN B3Z persistent settings bench compile (no OTA)",
+      "id": 48915445583,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 full-travel qualification compile (no OTA)",
+      "id": 48915445620,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z input probe compile",
+      "id": 48915445694,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z wall bench compile (no OTA)",
+      "id": 48915445643,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 symbolic target compile (no OTA)",
+      "id": 48915445586,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 persistent symbolic target compile (no OTA)",
+      "id": 48915445590,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 GPIO binding compile (no OTA)",
+      "id": 48915445612,
+      "conclusion": "success"
+    },
+    {
+      "name": "test",
+      "id": 48915445578,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual calibration bench compile (no OTA)",
+      "id": 48915445691,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z standard cover UI bench compile (no OTA)",
+      "id": 48915445619,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z bench host regression (no OTA)",
+      "id": 48915445604,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual position bench compile (no OTA)",
+      "id": 48915445625,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 full GPIO candidate compile (no OTA)",
+      "id": 48915445669,
+      "conclusion": "success"
+    }
+  ],
+  "notes": "Prior motor-connected v131-v139 observations are operator reports. Electrical suitability has not been established. No automatic OTA index or stock migration. Bench-only candidate with configured hard limit; not approval for motor-connected use."
+}
