@@ -41,7 +41,9 @@ void device_config_write_to_nv() {
 void device_config_read_from_nv() {
 #ifdef HAVEN_B3Z_DIAG
     /* Ignore every stored pin assignment in diagnostic mode. */
-#ifdef HAVEN_B3Z_FULL_GPIO_CANDIDATE
+#ifdef HAVEN_B3Z_COVER_RC
+    const char diag_config[] = "aaifmpuq;HAVEN-B3Z-COVER;";
+#elif defined(HAVEN_B3Z_FULL_GPIO_CANDIDATE)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-FULL-GPIO;";
 #elif defined(HAVEN_B3Z_FULL_TRAVEL_TEST)
     const char diag_config[] = "aaifmpuq;HAVEN-B3Z-FULL-TEST;";

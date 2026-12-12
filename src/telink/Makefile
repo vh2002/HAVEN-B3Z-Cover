@@ -238,6 +238,13 @@ endif
 
 # Separate full-travel GPIO candidate for isolated bench qualification.
 # Never combined with the capped GPIO bench. Diagnostic OTA remains blocked.
+# Release candidate identity only. Existing output logic and settings remain unchanged.
+ifeq ($(HAVEN_B3Z_COVER_RC),1)
+    ifneq ($(HAVEN_B3Z_FULL_GPIO_CANDIDATE)$(HAVEN_B3Z_DIAG),11)
+        $(error HAVEN cover RC requires FULL_GPIO_CANDIDATE and DIAG)
+    endif
+    DEVICE_DEFS += -DHAVEN_B3Z_COVER_RC=1
+endif
 ifeq ($(HAVEN_B3Z_FULL_GPIO_CANDIDATE),1)
     ifneq ($(HAVEN_B3Z_FULL_TRAVEL_TEST)$(HAVEN_B3Z_REAL_PERSIST),11)
         $(error HAVEN full GPIO candidate requires FULL_TRAVEL_TEST=1 and REAL_PERSIST=1)

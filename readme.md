@@ -1,3 +1,9 @@
+# HAVEN B3Z Cover – development fork
+
+This branch develops a time-based Zigbee cover controller for the NOUS B3Z. See [HAVEN release preparation](docs/HAVEN-B3Z-cover-release-candidate.md) for scope, compatibility, test status, and limitations. The source candidate is not a production motor approval. The upstream project information follows unchanged.
+
+---
+
 [![GitHub stars](https://img.shields.io/github/stars/romasku/tuya-zigbee-switch.svg?style=flat&label=Stars&color=yellow)](https://github.com/romasku/tuya-zigbee-switch/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/romasku/tuya-zigbee-switch.svg?label=Issues)](https://github.com/romasku/tuya-zigbee-switch/issues)
 [![StandWithUkraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://github.com/vshymanskyy/StandWithUkraine/blob/main/docs/README.md)

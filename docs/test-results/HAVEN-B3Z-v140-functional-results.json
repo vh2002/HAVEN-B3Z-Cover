@@ -7,7 +7,7 @@
   "workflow_run": 48917447423,
   "artifact_id": 16590889240,
   "device": "Küche - Rolladen",
-  "evidence": "Operator checklist; prior screenshot confirms online device, model, converter and firmware 140. No independent measurement records or new load-disconnection confirmation supplied.",
+  "evidence": "Operator-confirmed F01–F14 functional results. Prior screenshot confirms firmware 140 and converter recognition. Operator explicitly reports motor-connected tests across the development iterations through v140; no independent electrical verification is claimed.",
   "tests": [
     {
       "id": "F01",
@@ -77,15 +77,16 @@
     {
       "id": "F14",
       "label": "Home-Assistant-Integration",
-      "result": "OPEN"
+      "result": "PASS"
     }
   ],
   "summary": {
-    "pass": 13,
-    "open": 1,
+    "pass": 14,
+    "open": 0,
     "fail": 0
   },
-  "software_acceptance_complete": false,
+  "software_acceptance_complete": true,
   "independent_electrical_verification": false,
-  "production_release": false
+  "production_release": false,
+  "operator_motor_connected_trials": true
 }
