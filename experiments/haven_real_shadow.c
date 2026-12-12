@@ -70,12 +70,8 @@ static uint32_t output_clock(void *ctx) {
     return hal_millis();
 }
 static void update_output(void) {
-#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
-    /* The compile-only GPIO bench does not enable full-stroke actuation.
-       Stop and latch at the earlier legacy two-second ceiling. */
-    if (output.applied && (uint32_t)(hal_millis() - output.on_since) >= 2000u)
-        (void)trip(&output, &sim);
-#endif
+    /* The boundary owns the immutable guard, including the 2 s physical
+       ceiling in the GPIO bench. No deadline is extended by a write. */
     (void)hro_apply(&output, &sim);
 }
 #endif

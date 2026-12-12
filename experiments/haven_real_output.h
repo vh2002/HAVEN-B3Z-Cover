@@ -15,6 +15,7 @@ typedef struct {
     uint8_t applied;
     hw_cmd direction, last_direction;
     uint32_t off_since, on_since, last_run_ms;
+    uint32_t guard_since, guard_limit_ms;
     bool fault;
 } hr_output;
 void hro_init(hr_output *o, hr_output_io io);

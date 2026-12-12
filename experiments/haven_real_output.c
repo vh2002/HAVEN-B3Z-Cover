@@ -38,19 +38,28 @@ static bool trip(hr_output *o, hr_controller *r) {
     r->target_active = false;
     return false;
 }
+static bool guard_expired(const hr_output *o, uint32_t now) {
+    return (uint32_t)(now - o->guard_since) >= o->guard_limit_ms;
+}
+static bool stop_checked(hr_output *o, hr_controller *r) {
+    bool was_applied = o->applied != 0;
+    off(o,r);
+    if (was_applied && guard_expired(o,o->off_since)) return trip(o,r);
+    return true;
+}
 bool hro_apply(hr_output *o, hr_controller *r) {
     uint8_t next = hrc_output(r);
     uint32_t now = o->io.millis(o->io.context);
     if (o->fault || next > 2 || (o->applied && next && o->applied != next))
         return trip(o,r);
-    if (o->applied && (!r->commissioned || r->fault || !r->deadline.active ||
-        (uint32_t)(now - o->on_since) >= r->deadline.hard_limit_ms)) {
+    /* Independent, immutable upper bound begins before the ON callback.
+       Include callback time in the protection bound, not in the estimate. */
+    if (o->applied && guard_expired(o,now)) return trip(o,r);
+    if (o->applied && (!r->commissioned || r->fault || !r->deadline.active)) {
         /* Normal planned STOP may have already cleared the logical deadline. */
         if (!next && !r->fault && r->commissioned &&
-            r->arbiter.moving == HW_IDLE &&
-            (uint32_t)(now - o->on_since) < r->settings.hard_limit_ms) {
-            off(o,r);
-            return true;
+            r->arbiter.moving == HW_IDLE) {
+            return stop_checked(o,r);
         }
         return trip(o,r);
     }
@@ -58,17 +67,14 @@ bool hro_apply(hr_output *o, hr_controller *r) {
         /* Even if the caller skipped its controller poll, stop the output
            instead of waiting for the hard limit. Disarm until release. */
         hw_step_guarded(&r->arbiter, now, 255, HW_STOP, false);
-        off(o,r);
+        if (!stop_checked(o,r)) return false;
         hp_end(&r->position,o->off_since);
         hr_cancel(&r->deadline);
         r->target_active = false;
         return true;
     }
     if (next == o->applied) return true;
-    if (!next) {
-        off(o,r);
-        return true;
-    }
+    if (!next) return stop_checked(o,r);
     if (!r->deadline.active || r->position.moving != r->arbiter.moving ||
         hr_check(&r->deadline,now) != HR_RUNNING ||
         (uint32_t)(now - o->off_since) < HRO_DEAD_MS)
@@ -76,6 +82,14 @@ bool hro_apply(hr_output *o, hr_controller *r) {
     /* Clear both before every start; re-check the elapsed time since
        the last actual commanded OFF, not just the arbiter transition. */
     o->io.clear_both(o->io.context);
+    now = o->io.millis(o->io.context);
+    if (hr_check(&r->deadline,now) != HR_RUNNING) return trip(o,r);
+    o->guard_since = now;
+    o->guard_limit_ms = r->deadline.hard_limit_ms;
+#ifdef HAVEN_B3Z_REAL_GPIO_BENCH
+    /* Preserve the legacy physical pulse ceiling in this profile. */
+    if (o->guard_limit_ms > 2000u) o->guard_limit_ms = 2000u;
+#endif
     o->io.set_one(o->io.context,next);
     o->applied = next;
     o->direction = r->arbiter.moving;
@@ -84,5 +98,6 @@ bool hro_apply(hr_output *o, hr_controller *r) {
     r->arbiter.started = o->on_since;
     r->deadline.started = o->on_since;
     r->position.started = o->on_since;
+    if (guard_expired(o,o->on_since)) return trip(o,r);
     return true;
 }

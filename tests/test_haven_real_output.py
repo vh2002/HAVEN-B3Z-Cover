@@ -14,20 +14,21 @@ def test_real_output_boundary(tmp_path):
 static uint32_t now, last_off;
 static uint8_t pins;
 static unsigned starts;
+static uint32_t set_delay=2, clear_delay=3, idle_clear_delay;
 static void clear(void *ctx) {
     (void)ctx;
     if(pins) {
         pins=0;
-        now+=3;
+        now+=clear_delay;
         last_off=now;
-    }
+    } else now+=idle_clear_delay;
 }
 static void set(void *ctx,uint8_t mask) {
     (void)ctx;
     assert(!pins && (mask==1 || mask==2));
     assert(now-last_off>=500);
     pins=mask;
-    now+=2;
+    now+=set_delay;
     starts++;
 }
 static uint32_t ms(void *ctx) {(void)ctx;return now;}
@@ -47,6 +48,7 @@ int main(void) {
     step(1,HW_IDLE,0);
     step(500,HW_UP,1);
     assert(o.on_since==502 && r.deadline.started==502 && r.position.started==502);
+    assert(o.guard_since==500 && o.guard_limit_ms==30000);
     step(1000,HW_UP,1);
     assert(starts==1 && r.deadline.started==502);
     step(12000,HW_DOWN,0);
@@ -73,13 +75,42 @@ int main(void) {
     step(stopped+1,HW_IDLE,0);
     step(stopped+500,HW_DOWN,2);
     /* Independently detect hard expiry even if controller step was omitted. */
-    now=o.on_since+s.hard_limit_ms;
+    now=o.guard_since+s.hard_limit_ms;
     assert(!hro_apply(&o,&r) && !pins && o.fault && r.fault);
     assert(hp_percent(&r.position)==255);
     assert(!r.deadline.active && r.arbiter.pending==HW_IDLE);
     assert(hrc_commission(&r,&s,now,3));
     hrc_step(&r,now+600,3,HW_UP,true);
     assert(!hro_apply(&o,&r) && !pins); /* latched output fault */
+    /* A delayed OFF callback crossing the bound must latch a fault. */
+    now=100000; pins=0; last_off=now;
+    hrc_init(&r,now);
+    hro_init(&o,(hr_output_io){.clear_both=clear,.set_one=set,.millis=ms});
+    assert(hrc_commission(&r,&s,now,3));
+    step(100001,HW_IDLE,0);
+    step(100500,HW_UP,1);
+    now=o.guard_since+o.guard_limit_ms-1;
+    hrc_step(&r,now,3,HW_STOP,true);
+    assert(!hro_apply(&o,&r) && !pins && o.fault && r.fault);
+    /* A stalled ON callback must not create a fresh guard on return. */
+    now=200000; last_off=now;
+    hrc_init(&r,now);
+    hro_init(&o,(hr_output_io){.clear_both=clear,.set_one=set,.millis=ms});
+    assert(hrc_commission(&r,&s,now,3));
+    step(200001,HW_IDLE,0);
+    set_delay=30000;
+    now=200500; hrc_step(&r,now,3,HW_UP,true);
+    assert(!hro_apply(&o,&r) && !pins && o.fault && r.fault);
+    /* Pre-start clear delay consumes the planned authorization window. */
+    now=300000; last_off=now; set_delay=2;
+    hrc_init(&r,now);
+    hro_init(&o,(hr_output_io){.clear_both=clear,.set_one=set,.millis=ms});
+    assert(hrc_commission(&r,&s,now,3));
+    step(300001,HW_IDLE,0);
+    unsigned before=starts;
+    idle_clear_delay=24000;
+    now=300500; hrc_step(&r,now,3,HW_UP,true);
+    assert(!hro_apply(&o,&r) && !pins && starts==before && o.fault);
     return 0;
 }
 """)
