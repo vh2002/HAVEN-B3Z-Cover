@@ -50,7 +50,7 @@ int main(void) {
     step(1000,HW_UP,1);
     assert(starts==1 && r.deadline.started==502);
     step(12000,HW_DOWN,0);
-    assert(o.off_since==12003 && r.arbiter.off_since==12003);
+    assert(o.off_since==12003 && r.arbiter.off_since==12003 && o.last_run_ms==11501);
     step(12502,HW_IDLE,0);
     step(12503,HW_IDLE,2);
     assert(o.on_since==12505);
@@ -65,6 +65,13 @@ int main(void) {
     step(41010,HW_STOP,0);
     assert(hp_percent(&r.position)==25);
     step(41513,HW_UP,1);
+    /* Independently handle the planned deadline without controller poll. */
+    now=o.on_since+r.deadline.planned_ms;
+    assert(hro_apply(&o,&r) && !pins && !o.fault && !r.deadline.active);
+    assert(hp_percent(&r.position)==100 && !r.arbiter.armed);
+    uint32_t stopped=o.off_since;
+    step(stopped+1,HW_IDLE,0);
+    step(stopped+500,HW_DOWN,2);
     /* Independently detect hard expiry even if controller step was omitted. */
     now=o.on_since+s.hard_limit_ms;
     assert(!hro_apply(&o,&r) && !pins && o.fault && r.fault);

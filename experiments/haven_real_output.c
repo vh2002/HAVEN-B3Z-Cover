@@ -14,6 +14,15 @@ static void off(hr_output *o, hr_controller *r) {
     o->applied = 0;
     o->off_since = o->io.millis(o->io.context);
     r->arbiter.off_since = o->off_since;
+    o->last_run_ms = o->off_since - o->on_since;
+    /* The estimator may already have ended at the logical STOP. Re-evaluate
+       using the recorded direction and actual commanded OFF time. Never
+       re-establish an invalidated reference. */
+    if (r->position.known && r->position.started_known) {
+        r->position.moving = o->direction;
+        hp_end(&r->position, o->off_since);
+    }
+    o->direction = HW_IDLE;
 }
 static bool trip(hr_output *o, hr_controller *r) {
     off(o,r);
@@ -44,6 +53,16 @@ bool hro_apply(hr_output *o, hr_controller *r) {
         }
         return trip(o,r);
     }
+    if (o->applied && hr_check(&r->deadline,now) == HR_TARGET_DUE) {
+        /* Even if the caller skipped its controller poll, stop the output
+           instead of waiting for the hard limit. Disarm until release. */
+        hw_step_guarded(&r->arbiter, now, 255, HW_STOP, false);
+        off(o,r);
+        hp_end(&r->position,o->off_since);
+        hr_cancel(&r->deadline);
+        r->target_active = false;
+        return true;
+    }
     if (next == o->applied) return true;
     if (!next) {
         off(o,r);
@@ -58,6 +77,7 @@ bool hro_apply(hr_output *o, hr_controller *r) {
     o->io.clear_both(o->io.context);
     o->io.set_one(o->io.context,next);
     o->applied = next;
+    o->direction = r->arbiter.moving;
     o->on_since = o->io.millis(o->io.context);
     /* Anchor the deadline and estimator to the commanded output write. */
     r->arbiter.started = o->on_since;
