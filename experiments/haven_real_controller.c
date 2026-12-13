@@ -14,6 +14,9 @@ bool hrc_commission(hr_controller *r, const hr_settings *s, uint32_t now, uint8_
         s->up_ms >= s->hard_limit_ms || s->down_ms >= s->hard_limit_ms)
         return false;
     r->settings = *s;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    r->reference_queued = r->reference_followup = false;
+#endif
     r->commissioned = hp_init(&r->position, s->up_ms, s->down_ms);
     r->fault = false;
     hw_init(&r->arbiter, now);
@@ -43,6 +46,9 @@ static void finish(hr_controller *r, uint32_t now, bool invalidate) {
 void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool stable) {
     hw_arbiter *a = &r->arbiter;
     if (!r->commissioned || r->fault) {
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+        r->reference_queued = r->reference_followup = false;
+#endif
         hw_step_guarded(a, now, 255, HW_STOP, false);
         return;
     }
@@ -50,10 +56,19 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
     hr_status due = hr_check(&r->deadline, now);
     bool limit = due == HR_LIMIT_DUE;
 #ifdef HAVEN_B3Z_AUTO_REFERENCE
-    /* First intentional travel command after lost reference is consumed by
-       a single bounded upward stroke. Never replay a lower target. */
+    /* Capture only the first accepted request; subsequent motion requests
+       do not replace it while the reference transaction is in progress. */
     a->reference_up_only = !r->position.known;
     bool new_press = raw <= 3 && (raw ^ 3u) && (raw ^ 3u) != a->previous;
+    bool capture = a->reference_up_only && a->armed && stable && !a->conflict &&
+        a->moving == HW_IDLE && a->pending == HW_IDLE &&
+        ((raw == 3 && (command == HW_UP || command == HW_DOWN)) ||
+         (command == HW_IDLE && new_press && raw != 0));
+    uint8_t requested = command == HW_DOWN ||
+        (command == HW_IDLE && ((raw == 1) != a->switch_reverse)) ? 0 : 100;
+    if (command == HW_STOP || raw > 3 || raw == 0 || a->conflict ||
+        (stable && new_press && (a->moving != HW_IDLE || a->pending != HW_IDLE)))
+        r->reference_queued = false;
     bool reference_due = a->reference_up_only && a->moving == HW_UP &&
         due == HR_TARGET_DUE && stable && raw <= 3 && raw != 0 &&
         !new_press && !a->conflict && command != HW_STOP && r->deadline.active &&
@@ -72,14 +87,33 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
        a release-to-run request. A confirmed conflict retains normal policy. */
     uint8_t sample = invalid || uncertain_stop || (raw == 0 && !stable) ? 255 :
         (raw == 0 || stable ? raw : (a->armed ? a->previous ^ 3u : 255u));
-    hw_step_host_limit(a, now, sample, command, stable && raw <= 3,
+    bool allow_start = stable && raw <= 3;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    if (r->reference_followup && raw != 3) allow_start = false;
+#endif
+    hw_step_host_limit(a, now, sample, command, allow_start,
                        r->settings.hard_limit_ms);
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    if (capture && (a->moving == HW_UP || a->pending == HW_UP)) {
+        r->reference_queued = true;
+        r->reference_target = requested;
+    }
+#endif
     if (before != HW_IDLE && a->moving == HW_IDLE) {
         finish(r, now, limit || invalid);
 #ifdef HAVEN_B3Z_AUTO_REFERENCE
         /* An elapsed full opening interval is an estimate, never sensor
            feedback. No reference on STOP, conflict, unstable input or fault. */
-        if (reference_due && !r->fault) (void)hp_reference(&r->position, 100);
+        if (reference_due && !r->fault && hp_reference(&r->position, 100) &&
+            r->reference_queued && r->reference_target < 100) {
+            /* Queue only: the output boundary must first turn the opening
+               output off. The common arbiter enforces the full dead time. */
+            r->target = r->reference_target;
+            r->target_active = true;
+            r->reference_followup = true;
+            a->pending = HW_DOWN;
+        }
+        r->reference_queued = false;
 #endif
     }
     if (limit) {
@@ -101,7 +135,15 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
             hp_begin(&r->position, a->moving, now);
         }
     }
-    if (a->moving == HW_IDLE && a->pending == HW_IDLE) r->target_active = false;
+    if (a->moving == HW_IDLE && a->pending == HW_IDLE) {
+        r->target_active = false;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+        r->reference_queued = r->reference_followup = false;
+#endif
+    }
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    if (a->moving != HW_IDLE) r->reference_followup = false;
+#endif
 }
 bool hrc_target(hr_controller *r, uint32_t now, uint8_t raw, uint8_t target) {
     if (!r->commissioned || r->fault || !r->arbiter.armed ||
@@ -110,7 +152,10 @@ bool hrc_target(hr_controller *r, uint32_t now, uint8_t raw, uint8_t target) {
     if (!r->position.known) {
         if (target > 100) return false;
         hrc_step(r, now, raw, HW_UP, true);
-        return r->arbiter.moving == HW_UP || r->arbiter.pending == HW_UP;
+        if (r->arbiter.moving != HW_UP && r->arbiter.pending != HW_UP) return false;
+        r->reference_queued = true;
+        r->reference_target = target;
+        return true;
     }
 #endif
     hw_cmd direction;

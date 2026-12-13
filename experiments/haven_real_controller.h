@@ -13,6 +13,10 @@ typedef struct {
     hr_deadline deadline;
     bool commissioned, fault, target_active;
     uint8_t target;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    bool reference_queued, reference_followup;
+    uint8_t reference_target;
+#endif
 } hr_controller;
 
 void hrc_init(hr_controller *r, uint32_t now);

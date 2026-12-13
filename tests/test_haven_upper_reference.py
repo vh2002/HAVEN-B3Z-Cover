@@ -31,29 +31,30 @@ int main(void) {
     step(25999,3,HW_IDLE,1);
     step(26000,3,HW_IDLE,0);
     assert(hp_percent(&r.position)==100);
-    step(27000,3,HW_IDLE,0); /* no replay */
-    assert(hrc_target(&r,28000,3,50));
-    assert(hrc_output(&r)==2);
-    step(39000,3,HW_IDLE,0);
+    step(26999,3,HW_IDLE,0);
+    step(27000,3,HW_IDLE,2);
+    step(38000,3,HW_IDLE,2);
     assert(hp_percent(&r.position)==50);
-    reset(40000);
-    assert(hrc_target(&r,41000,3,25));
+    step(49000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==0);
+    reset(50000);
+    assert(hrc_target(&r,51000,3,25));
     assert(hrc_output(&r)==1);
-    step(65000,3,HW_STOP,0); /* STOP wins even at deadline */
+    step(75000,3,HW_STOP,0); /* STOP wins even at deadline */
     assert(hp_percent(&r.position)==255);
-    step(66000,3,HW_UP,1);
-    step(90000,3,HW_IDLE,0);
+    step(76000,3,HW_UP,1);
+    step(100000,3,HW_IDLE,0);
     assert(hp_percent(&r.position)==100);
-    reset(100000);
-    step(101000,2,HW_IDLE,1); /* physical DOWN requests upper reference */
-    step(101020,3,HW_IDLE,1);
-    step(102000,2,HW_IDLE,0); /* second press stops */
+    reset(101000);
+    step(102000,2,HW_IDLE,1); /* physical DOWN requests upper reference */
+    step(102020,3,HW_IDLE,1);
+    step(103000,2,HW_IDLE,0); /* second press stops */
     assert(hp_percent(&r.position)==255);
-    step(102020,3,HW_IDLE,0);
-    step(103000,2,HW_IDLE,1);
-    step(127000,0,HW_IDLE,0); /* conflict on deadline */
+    step(103020,3,HW_IDLE,0);
+    step(104000,2,HW_IDLE,1);
+    step(128000,0,HW_IDLE,0); /* conflict on deadline */
     assert(hp_percent(&r.position)==255);
-    step(127020,3,HW_IDLE,0);
+    step(128020,3,HW_IDLE,0);
     reset(130000);
     step(131000,3,HW_UP,1);
     step(132000,255,HW_IDLE,0);
@@ -67,6 +68,33 @@ int main(void) {
     reset(182000); /* interrupted power / reboot */
     step(184000,3,HW_IDLE,0);
     assert(hp_percent(&r.position)==255);
+    reset(200000);
+    assert(hrc_target(&r,201000,3,50));
+    step(225000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==100 && r.target_active);
+    step(225999,3,HW_IDLE,0);
+    step(226000,3,HW_IDLE,2);
+    step(237000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==50);
+    reset(240000);
+    assert(hrc_target(&r,241000,3,25));
+    step(265000,3,HW_IDLE,0);
+    step(265500,3,HW_STOP,0);
+    step(267000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==100 && !r.target_active);
+    reset(270000);
+    step(271000,2,HW_IDLE,1);
+    step(295000,2,HW_IDLE,0);
+    step(296000,2,HW_IDLE,0); /* no second leg while held */
+    step(296020,3,HW_IDLE,2);
+    step(318020,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==0);
+    reset(320000);
+    assert(hrc_target(&r,321000,3,50));
+    step(345000,3,HW_IDLE,0);
+    reset(345500);
+    step(347000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==255 && !r.target_active);
     return 0;
 }
 """)

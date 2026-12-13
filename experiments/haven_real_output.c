@@ -40,6 +40,9 @@ static bool trip(hr_output *o, hr_controller *r) {
     r->position.started_known = false;
     hr_cancel(&r->deadline);
     r->target_active = false;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    r->reference_queued = r->reference_followup = false;
+#endif
     return false;
 }
 static bool guard_expired(const hr_output *o, uint32_t now) {
@@ -75,6 +78,9 @@ bool hro_apply(hr_output *o, hr_controller *r) {
         hp_end(&r->position,o->off_since);
         hr_cancel(&r->deadline);
         r->target_active = false;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+        r->reference_queued = r->reference_followup = false;
+#endif
         return true;
     }
     if (next == o->applied) return true;

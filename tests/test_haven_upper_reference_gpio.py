@@ -152,8 +152,8 @@ int main(void) {
     assert(cmd(1,NULL,0)==HAL_ZIGBEE_CMD_PROCESSED && pins==1);
     step(18079,3,1); step(18080,3,0);
     assert(lift==0 && last_ms==17000 && !fault && !output_fault);
-    step(19080,3,0);
-    assert(cmd(1,NULL,0)==HAL_ZIGBEE_CMD_PROCESSED && pins==2);
+    step(19079,3,0);
+    step(19080,3,2);
     step(35080,3,0);
     assert(lift==100 && last_ms==16000 && !fault);
     haven_wall_init();
@@ -167,10 +167,18 @@ int main(void) {
     assert(cmd(5,&target,1)==HAL_ZIGBEE_CMD_PROCESSED && pins==1);
     step(55080,3,0);
     assert(lift==0 && !fault && !output_fault);
-    step(56080,3,0);
-    assert(cmd(5,&target,1)==HAL_ZIGBEE_CMD_PROCESSED && pins==2);
+    step(56079,3,0);
+    step(56080,3,2);
     step(64080,3,0);
     assert(lift==50 && !fault && !output_fault);
+    haven_wall_init();
+    step(65080,3,0);
+    assert(cmd(5,&target,1)==HAL_ZIGBEE_CMD_PROCESSED && pins==1);
+    step(82080,3,0);
+    step(82580,3,0);
+    assert(cmd(2,NULL,0)==HAL_ZIGBEE_CMD_PROCESSED && !pins);
+    step(84080,3,0);
+    assert(lift==0 && !fault && !output_fault);
     return 0;
 }
 """)
