@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-13",
+  "rc3_commit": "01325a7a991be04c03c164c611091127fd719653",
+  "workflow_run": 49139454304,
+  "verified_ci": [
+    {
+      "name": "HAVEN B3Z v140 full-travel qualification compile (no OTA)",
+      "id": 49139454236,
+      "conclusion": "success"
+    },
+    {
+      "name": "test",
+      "id": 49139454295,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z persistent settings bench compile (no OTA)",
+      "id": 49139454174,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v141 release candidate compile and clean UI (no OTA)",
+      "id": 49139454311,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z input probe compile",
+      "id": 49139454189,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z standard cover UI bench compile (no OTA)",
+      "id": 49139454241,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual position bench compile (no OTA)",
+      "id": 49139454281,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 symbolic target compile (no OTA)",
+      "id": 49139454246,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v143 upper reference candidate compile (no OTA)",
+      "id": 49139454211,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 full GPIO candidate compile (no OTA)",
+      "id": 49139454205,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v142 upper reference candidate compile (no OTA)",
+      "id": 49139454178,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z virtual calibration bench compile (no OTA)",
+      "id": 49139454197,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v143 RC3 isolated OTA qualification",
+      "id": 49139454304,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 persistent symbolic target compile (no OTA)",
+      "id": 49139454166,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z v140 GPIO binding compile (no OTA)",
+      "id": 49139454154,
+      "conclusion": "success"
+    },
+    {
+      "name": "HAVEN B3Z wall bench compile (no OTA)",
+      "id": 49139454213,
+      "conclusion": "success"
+    }
+  ],
+  "operator_report": {
+    "reference_and_target": "works very well",
+    "direct_stock_conversion": "successful",
+    "permit_join_after_transfer": "required for correct recognition",
+    "stock_display_version": "2.0.2",
+    "new_model": "HAVEN-B3Z-COVER",
+    "post_conversion_display_version": 4294967295,
+    "post_conversion_display_firmware_id": "2.0.2"
+  },
+  "limitations": [
+    "No separate per-case RC3 test checklist supplied.",
+    "Current OTA client version after stock migration not independently read.",
+    "Independent electrical motor suitability not established.",
+    "Final build 144 not device-tested."
+  ]
+}

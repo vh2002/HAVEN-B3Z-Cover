@@ -1,4 +1,4 @@
-// HAVEN B3Z Cover: streamlined v140/v141 qualification UI, no automatic OTA.
+// HAVEN B3Z Cover: time-based cover control for the NOUS B3Z. Custom OTA source is opt-in.
 // Configuration writes do not drive relays. Always verify application result and readback.
 import {presets as e, access} from "zigbee-herdsman-converters/lib/exposes";
 
@@ -137,13 +137,13 @@ const visible = new Set([
     "runtime_fault","settings_storage","settings_pending","output_fault",
 ]);
 const descriptions = {
-    opening_time:"Full opening travel time in seconds. Staged until Apply settings.",
-    closing_time:"Full closing travel time in seconds. Staged until Apply settings.",
+    opening_time:"Full opening travel time to the upper motor end position, in seconds. Staged until Apply settings.",
+    closing_time:"Travel time from the upper reference to the desired closed position, in seconds. Staged until Apply settings.",
     maximum_run_time:"Maximum commanded output time in seconds. Software limit, staged until Apply settings.",
     switch_reversal:"Swap wall button directions only. Staged until Apply settings.",
     motor_reversal:"Swap logical output directions. Staged until Apply settings; invalidates position when changed.",
     apply_settings:"Apply and persist staged settings while stopped and buttons released.",
-    reference_position:"Confirm an observed end position or mark position unknown. Does not move the output.",
+    reference_position:"Confirm an observed end position or mark position unknown. The next travel command references upward if needed. This setting itself does not move the output.",
     configuration_result:"Result of the last apply or reference request.",
     commissioned:"Whether a valid travel configuration is loaded.",
     runtime_fault:"Controller fault; movement blocked while latched.",
@@ -166,8 +166,8 @@ export default {
     ],
     model:"HAVEN-B3Z-COVER",
     vendor:"HAVEN",
-    description:"Independent cover firmware qualification candidate; time-based position estimate",
-    ota:false,
+    description:"NOUS B3Z with HAVEN roller shutter firmware (time-based position)",
+    ota:true,
     exposes:[e.cover_position(),e.binary("position_known",access.STATE,true,false)
         .withCategory("diagnostic").withDescription("Whether the time-based position estimate is known"),
         ...fields.filter(f=>visible.has(f.name)).map(f=>expose(f).withDescription(descriptions[f.name]))],

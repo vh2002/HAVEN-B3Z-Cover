@@ -1,13 +1,16 @@
-# HAVEN B3Z Cover – development fork
+# HAVEN B3Z Cover
 
-This branch develops a time-based Zigbee cover controller for the NOUS B3Z. See [HAVEN release preparation](docs/HAVEN-B3Z-cover-release-candidate.md) for scope, compatibility, test status, and limitations. The source candidate is not a production motor approval. The upstream project information follows unchanged.
+Independent community Zigbee cover firmware for the tested NOUS B3Z revision. Native cover control via Zigbee2MQTT and Home Assistant; separate travel times, local control, time-based position, upper reference on the next requested movement after restart.
+
+**Version 1.0.0 / build 144 — release preparation.** See [installation and operation](docs/HAVEN-B3Z-INSTALLATION.md), [changelog](docs/HAVEN-B3Z-CHANGELOG.md), [release downloads](https://github.com/vh2002/HAVEN-B3Z-Cover/releases) and [RC3 operator acceptance](docs/test-results/HAVEN-B3Z-v143-operator-acceptance.json). Stock conversion and custom updates use different OTA wrappers. This is not an official or electrically certified NOUS motor-controller firmware.
+
+**Important:** After initial OTA conversion, briefly enable Permit join so Zigbee2MQTT recognizes the new device.
+
+## Upstream project and credits
+
+Based on [romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-switch). Original license and documentation retained below.
 
 ---
-
-[![GitHub stars](https://img.shields.io/github/stars/romasku/tuya-zigbee-switch.svg?style=flat&label=Stars&color=yellow)](https://github.com/romasku/tuya-zigbee-switch/stargazers)
-[![GitHub issues](https://img.shields.io/github/issues/romasku/tuya-zigbee-switch.svg?label=Issues)](https://github.com/romasku/tuya-zigbee-switch/issues)
-[![StandWithUkraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://github.com/vshymanskyy/StandWithUkraine/blob/main/docs/README.md)
-[![Discord](https://img.shields.io/discord/1405486711412359278.svg?logo=discord&logoColor=white&label=Chat&color=blue)](https://discord.gg/4HAg2Fr565)
 
 # 🔓 Custom firmware for Tuya Zigbee switches
 
