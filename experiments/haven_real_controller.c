@@ -65,7 +65,7 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
         ((raw == 3 && (command == HW_UP || command == HW_DOWN)) ||
          (command == HW_IDLE && new_press && raw != 0));
     uint8_t requested = command == HW_DOWN ||
-        (command == HW_IDLE && ((raw == 1) != a->switch_reverse)) ? 0 : 100;
+        (command == HW_IDLE && ((raw == 2) != a->switch_reverse)) ? 0 : 100;
     if (command == HW_STOP || raw > 3 || raw == 0 || a->conflict ||
         (stable && new_press && (a->moving != HW_IDLE || a->pending != HW_IDLE)))
         r->reference_queued = false;

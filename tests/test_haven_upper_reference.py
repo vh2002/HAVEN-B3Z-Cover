@@ -95,6 +95,21 @@ int main(void) {
     reset(345500);
     step(347000,3,HW_IDLE,0);
     assert(hp_percent(&r.position)==255 && !r.target_active);
+    reset(350000);
+    step(351000,1,HW_IDLE,1); /* normal local UP */
+    step(351020,3,HW_IDLE,1);
+    step(375000,3,HW_IDLE,0);
+    step(376000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==100 && !r.target_active);
+    s.switch_reverse=true;
+    s.motor_reverse=true;
+    reset(380000);
+    step(381000,1,HW_IDLE,2); /* reversed local DOWN, reversed physical output */
+    step(381020,3,HW_IDLE,2);
+    step(405000,3,HW_IDLE,0);
+    step(406000,3,HW_IDLE,1);
+    step(428000,3,HW_IDLE,0);
+    assert(hp_percent(&r.position)==0);
     return 0;
 }
 """)
