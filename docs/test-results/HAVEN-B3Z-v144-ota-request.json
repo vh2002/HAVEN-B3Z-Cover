@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-13",
+  "reviewed_source": "742a4d6a24513163e676764145d28f5fa96b49a0",
+  "firmware": "1.0.0",
+  "file_version": 144,
+  "model": "HAVEN-B3Z-COVER",
+  "scope": "final version package for review and isolated smoke test",
+  "reference_mode": "upper-on-demand-then-target",
+  "require_fresh_regressions": true,
+  "production_release": false,
+  "motor_connected_acceptance": false,
+  "notes": "RC3 operator reports successful operation and stock conversion. Final metadata and converter change only. Build and create draft release, no public rollout until maintainer review. Stock conversion not included in online index."
+}
