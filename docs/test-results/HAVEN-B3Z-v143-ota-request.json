@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-13",
+  "reviewed_source": "c7bddb85517d3da99bdef9579abd8019fc90da0e",
+  "firmware": "1.0.0-rc.3",
+  "file_version": 143,
+  "model": "HAVEN-B3Z-COVER",
+  "scope": "isolated load-disconnected functional qualification",
+  "reference_mode": "upper-on-demand-then-target",
+  "require_fresh_regressions": true,
+  "production_release": false,
+  "motor_connected_acceptance": false,
+  "envelopes": [
+    {
+      "source": "HAVEN v140/v141/v142",
+      "manufacturer_id": 4417,
+      "image_type": 48000,
+      "file_version": 143
+    },
+    {
+      "source": "matching stock B3Z TS0002 / _TZ3000_aaifmpuq HW1 app130 only",
+      "manufacturer_id": 4417,
+      "image_type": 54179,
+      "file_version": 4294967295
+    }
+  ],
+  "notes": "Fresh regression and target compile must pass before packaging. One target transaction, no boot motion, no automatic OTA index. No motor approval."
+}
