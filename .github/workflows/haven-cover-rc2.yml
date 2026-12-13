@@ -1,0 +1,33 @@
+name: HAVEN B3Z v142 upper reference candidate compile (no OTA)
+on:
+  push:
+    branches: [b3z-input-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C src/telink tools/sdk
+      - run: make -C src/telink tools/toolchain
+      - name: Compile v142 upper reference candidate (no OTA)
+        run: |
+          make -C src/telink build HAVEN_B3Z_DIAG=1 HAVEN_B3Z_INPUT_PROBE=1 HAVEN_B3Z_WALL_BENCH=1 HAVEN_B3Z_TIMING_BENCH=1 HAVEN_B3Z_REAL_SHADOW=1 HAVEN_B3Z_REAL_PERSIST=1 HAVEN_B3Z_FULL_TRAVEL_TEST=1 HAVEN_B3Z_FULL_GPIO_CANDIDATE=1 HAVEN_B3Z_COVER_RC=1 HAVEN_B3Z_AUTO_REFERENCE=1 DEBUG=0 DEVICE_TYPE=router VERSION_STR=1.0.0-rc.2 'CONFIG_STR=aaifmpuq;HAVEN-B3Z-COVER;' IMAGE_TYPE=48000 FILE_VERSION=142
+          test -f build/telink/bin/tlc_switch.bin
+          test ! -f build/telink/bin/tlc_switch.ota
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test full GPIO candidate converter
+        run: |
+          mkdir -p /tmp/haven-full-gpio-z2m
+          cp zigbee2mqtt/converters/{haven_b3z_real_sim,haven_b3z_real_gpio_bench,haven_b3z_full_gpio_candidate,test_haven_b3z_full_gpio_candidate,haven_b3z_cover,test_haven_b3z_cover}.mjs /tmp/haven-full-gpio-z2m/
+          cd /tmp/haven-full-gpio-z2m
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact zigbee-herdsman-converters@26.139.0 zigbee-herdsman@11.3.0
+          node test_haven_b3z_full_gpio_candidate.mjs
+          node test_haven_b3z_cover.mjs
+      - if: always()
+        run: rm -rf build/telink /tmp/haven-full-gpio-z2m

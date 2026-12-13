@@ -1,0 +1,7 @@
+# RC2 / build 142: demand-driven upper reference
+
+User requested upper end only, because the desired lower limit in the kitchen is a timed software endpoint, before the motor's physical lower cutoff. Power metering and position persistence are deferred. The reported opening time is 17 s, not a universal setting.
+
+After power return, both outputs remain off and position unknown. STOP alone never starts a reference. The first accepted OPEN, CLOSE, percentage or single wall-button travel request is consumed as a bounded opening reference, using the configured opening time. It does not replay the original target or reverse automatically. Send a new request after position is known. A full planned upward interval with no stop, conflict, invalid sample or fault establishes the estimated 100% reference. An interrupted or faulty stroke does not. This is a timed assumption, not measured motor/endstop feedback. Normal lower travel is timed from the reference and never establishes an unknown lower endpoint. Manual reference remains available for explicitly observed endpoints. No changes to relay mapping, one-second dead time, independent run limit or settings storage. No boot movement, automatic public OTA or electrical approval.
+
+Host and mock GPIO regressions cover unknown requests, STOP at deadline, wall input, conflict, reboot, timeouts, normal lower travel and target retry. RC2 is initially compile/test only; packaging and device qualification are separate.

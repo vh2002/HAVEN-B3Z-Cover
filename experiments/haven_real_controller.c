@@ -49,6 +49,17 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
     hp_update(&r->position, now);
     hr_status due = hr_check(&r->deadline, now);
     bool limit = due == HR_LIMIT_DUE;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    /* First intentional travel command after lost reference is consumed by
+       a single bounded upward stroke. Never replay a lower target. */
+    a->reference_up_only = !r->position.known;
+    bool new_press = raw <= 3 && (raw ^ 3u) && (raw ^ 3u) != a->previous;
+    bool reference_due = a->reference_up_only && a->moving == HW_UP &&
+        due == HR_TARGET_DUE && stable && raw <= 3 && raw != 0 &&
+        !new_press && !a->conflict && command != HW_STOP && r->deadline.active &&
+        r->deadline.planned_ms == r->settings.up_ms;
+    if (a->reference_up_only && command == HW_DOWN) command = HW_UP;
+#endif
     if (limit || due == HR_TARGET_DUE) command = HW_STOP;
     else if (r->target_active && command != HW_STOP &&
              (a->moving != HW_IDLE || a->pending != HW_IDLE)) command = HW_IDLE;
@@ -63,8 +74,14 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
         (raw == 0 || stable ? raw : (a->armed ? a->previous ^ 3u : 255u));
     hw_step_host_limit(a, now, sample, command, stable && raw <= 3,
                        r->settings.hard_limit_ms);
-    if (before != HW_IDLE && a->moving == HW_IDLE)
+    if (before != HW_IDLE && a->moving == HW_IDLE) {
         finish(r, now, limit || invalid);
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+        /* An elapsed full opening interval is an estimate, never sensor
+           feedback. No reference on STOP, conflict, unstable input or fault. */
+        if (reference_due && !r->fault) (void)hp_reference(&r->position, 100);
+#endif
+    }
     if (limit) {
         r->fault = true;
         hw_step_guarded(a, now, 255, HW_STOP, false);
@@ -89,6 +106,13 @@ void hrc_step(hr_controller *r, uint32_t now, uint8_t raw, hw_cmd command, bool 
 bool hrc_target(hr_controller *r, uint32_t now, uint8_t raw, uint8_t target) {
     if (!r->commissioned || r->fault || !r->arbiter.armed ||
         !idle_released(r, raw)) return false;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    if (!r->position.known) {
+        if (target > 100) return false;
+        hrc_step(r, now, raw, HW_UP, true);
+        return r->arbiter.moving == HW_UP || r->arbiter.pending == HW_UP;
+    }
+#endif
     hw_cmd direction;
     uint32_t duration;
     if (!hp_plan(&r->position, target, &direction, &duration)) return false;

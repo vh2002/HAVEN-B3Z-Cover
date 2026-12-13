@@ -17,6 +17,9 @@ static void stop(hw_arbiter *a, uint32_t now) {
     a->conditional = false;
 }
 static hw_cmd direction(const hw_arbiter *a, uint8_t pressed) {
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    if (a->reference_up_only) return HW_UP;
+#endif
     /* Actual v133 mapping: PB5 low = UP, PC2 low = DOWN. */
     return ((pressed == 2u) != a->switch_reverse) ? HW_UP : HW_DOWN;
 }

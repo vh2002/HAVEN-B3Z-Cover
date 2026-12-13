@@ -10,6 +10,9 @@ typedef struct {
     uint32_t off_since, started;
     uint8_t previous;
     bool armed, conflict, conditional, switch_reverse, motor_reverse;
+#ifdef HAVEN_B3Z_AUTO_REFERENCE
+    bool reference_up_only;
+#endif
 } hw_arbiter;
 void hw_init(hw_arbiter *a, uint32_t now);
 /* One stable atomic input snapshot: bit 0 PC2, bit 1 PB5, 1=HIGH.
