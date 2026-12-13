@@ -4,7 +4,7 @@ Independent community Zigbee cover firmware for the tested NOUS B3Z revision. Na
 
 **Version 1.0.0 / build 144.** See [installation and operation](docs/HAVEN-B3Z-INSTALLATION.md), [changelog](docs/HAVEN-B3Z-CHANGELOG.md), [release downloads](https://github.com/vh2002/HAVEN-B3Z-Cover/releases) and [RC3 operator acceptance](docs/test-results/HAVEN-B3Z-v143-operator-acceptance.json). Stock conversion and custom updates use different OTA wrappers. This is not an official or electrically certified NOUS motor-controller firmware.
 
-**Important:** After initial OTA conversion, briefly enable Permit join so Zigbee2MQTT recognizes the new device.
+**Important:** After the initial OTA conversion has fully completed, enable Permit join and power cycle the module once if it appears offline. Close Permit join after the device rejoins. Never interrupt an active update.
 
 ## Upstream project and credits
 

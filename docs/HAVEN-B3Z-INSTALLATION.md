@@ -24,9 +24,10 @@ The two OTA files contain identical applications but different OTA headers: stoc
 1. Confirm the exact supported fingerprint and OTA metadata on an isolated spare with loads disconnected; arrange recovery and back up Zigbee2MQTT. A coordinator backup is not a device flash backup. Stock rollback over OTA is not established.
 2. Install the supplied converter in the Zigbee2MQTT external_converters directory (only one matching HAVEN definition). Enable external converters if required and restart Zigbee2MQTT. Retain the original B3Z definition for unconverted switches.
 3. Verify the selected release and checksum. Select the stock conversion file for that single matching unit via the OTA file upload feature. Do not globally offer this file to all B3Z devices.
-4. **IMPORTANT: When the OTA transfer finishes, enable Permit join (Allow new devices to join) in Zigbee2MQTT.** The converted unit may need to rejoin to be discovered with its new identity. The operator confirmed this step on direct stock conversion. Close permit join as soon as recognition is complete.
-5. After the update and rejoin are complete, re-interview and reconfigure if needed. Confirm HAVEN-B3Z-COVER / aaifmpuq and firmware 1.0.0 / build 144.
-6. Verify all loads remain off and the new device is uncommissioned. Verify settings, position reporting, local controls and aborts in an isolated setup. Do not assume compatibility from a successful flash.
+4. **IMPORTANT: Wait until the OTA update has finished completely, then enable Permit join (Allow new devices to join) in Zigbee2MQTT.** The converted unit may need to rejoin to be discovered with its new identity.
+5. **Power cycle the module once.** After a stock-to-custom conversion, Zigbee2MQTT may show the device as offline. With Permit join enabled and the isolated test setup secured, switch off the module's supply using the appropriate disconnect, then restore it. Never interrupt an active OTA transfer or flash operation. Wait for the module to rejoin, then close Permit join. This recovery sequence was confirmed by the maintainer.
+6. Re-interview and reconfigure if needed. Confirm HAVEN-B3Z-COVER / aaifmpuq and firmware 1.0.0 / build 144.
+7. Verify all loads remain off and the new device is uncommissioned. Verify settings, position reporting, local controls and aborts in an isolated setup. Do not assume compatibility from a successful flash.
 
 ## Existing HAVEN update
 
@@ -64,5 +65,7 @@ devices:
 Use a real IEEE address and merge with existing settings. You can also supply your own authorized B3Z photo or shutter graphic. A B4Z picture may be visually similar but misidentifies the hardware. This setting is independent of firmware. See [device options](https://www.zigbee2mqtt.io/guide/configuration/devices-groups.html#generic-device-options).
 
 ## Troubleshooting
+
+**Device offline after stock conversion:** Once OTA completion is confirmed, enable Permit join and power cycle the module as described in First installation. Wait for it to rejoin before closing Permit join. Never power cycle while OTA or flash operations are still in progress.
 
 If old switch entities remain, re-interview, reconfigure and remove obsolete MQTT discovery entities only after verifying the new cover. If firmware does not start, do not repeatedly force flashing; use the qualified recovery plan. Do not clear faults without determining their cause.

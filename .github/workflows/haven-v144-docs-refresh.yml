@@ -1,0 +1,36 @@
+name: Refresh HAVEN 1.0.0 release documentation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/haven-v144-docs-refresh.yml'
+permissions:
+  contents: write
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh documentation only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/480699658" > /tmp/release-before.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('/tmp/release-before.json'))
+          assert r['tag_name']=='v1.0.0' and not r['draft']
+          PY
+          mkdir -p /tmp/haven-docs
+          cp docs/HAVEN-B3Z-INSTALLATION.md /tmp/haven-docs/INSTALLATION.md
+          cp docs/HAVEN-B3Z-CHANGELOG.md /tmp/haven-docs/CHANGELOG.md
+          gh release upload v1.0.0 /tmp/haven-docs/INSTALLATION.md /tmp/haven-docs/CHANGELOG.md --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit v1.0.0 --notes-file /tmp/haven-docs/CHANGELOG.md --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/480699658" > /tmp/release-after.json
+          python3 - <<'PY'
+          import json
+          def assets(path):
+              return {a['name']:a['digest'] for a in json.load(open(path))['assets'] if a['name'] not in ('INSTALLATION.md','CHANGELOG.md')}
+          assert assets('/tmp/release-before.json')==assets('/tmp/release-after.json')
+          PY
