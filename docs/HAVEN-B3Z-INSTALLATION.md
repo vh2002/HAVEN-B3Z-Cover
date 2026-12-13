@@ -25,7 +25,7 @@ The two OTA files contain identical applications but different OTA headers: stoc
 2. Install the supplied converter in the Zigbee2MQTT external_converters directory (only one matching HAVEN definition). Enable external converters if required and restart Zigbee2MQTT. Retain the original B3Z definition for unconverted switches.
 3. Verify the selected release and checksum. Select the stock conversion file for that single matching unit via the OTA file upload feature. Do not globally offer this file to all B3Z devices.
 4. **IMPORTANT: When the OTA transfer finishes, enable Permit join (Allow new devices to join) in Zigbee2MQTT.** The converted unit may need to rejoin to be discovered with its new identity. The operator confirmed this step on direct stock conversion. Close permit join as soon as recognition is complete.
-5. Re-interview and reconfigure the device, if needed. Check HAVEN-B3Z-COVER and aaifmpuq. The frontend may initially retain stock firmware ID 2.0.2 and display 4294967295, the outer stock OTA version. This is not the installed custom build number. Read fresh Basic attributes and check current OTA metadata; expect 1.0.0 / 144. If the device still reports the sentinel for its actual OTA version, do not force a downgrade or assume the normal update path works; collect logs.
+5. After the update and rejoin are complete, re-interview and reconfigure if needed. Confirm HAVEN-B3Z-COVER / aaifmpuq and firmware 1.0.0 / build 144.
 6. Verify all loads remain off and the new device is uncommissioned. Verify settings, position reporting, local controls and aborts in an isolated setup. Do not assume compatibility from a successful flash.
 
 ## Existing HAVEN update
@@ -40,7 +40,7 @@ Opening time: measured complete travel to the upper motor end position. Closing 
 
 ## Optional online updates
 
-After the stable release is actually published and its custom update path is verified, use this opt-in URL in Zigbee2MQTT:
+To opt in to online HAVEN updates, add this URL to the existing OTA section in Zigbee2MQTT's configuration.yaml, restart Zigbee2MQTT, then check for updates manually in the OTA tab. The final external converter from the release must be installed first (OTA support is enabled in that converter):
 
 ```yaml
 ota:
@@ -48,11 +48,11 @@ ota:
   disable_automatic_update_check: true
 ```
 
-The latter setting is optional and global; manual checks remain possible. Prefer manual checks and update one isolated device at a time. The index contains only the HAVEN custom image, scoped to HAVEN-B3Z-COVER / aaifmpuq and known custom versions; it deliberately excludes the stock conversion image. Future releases must generate a new index with the correct filename, version, SHA512 and exact asset URL. This is not the official Zigbee2MQTT update repository. The URL will not work while the release is a draft. See [Zigbee2MQTT OTA guide](https://www.zigbee2mqtt.io/guide/usage/ota_updates.html).
+The latter setting is optional and global; manual checks remain possible. Prefer manual checks and update one isolated device at a time. The index contains only the HAVEN custom image, scoped to HAVEN-B3Z-COVER / aaifmpuq and known custom versions; it deliberately excludes the stock conversion image. Future releases must generate a new index with the correct filename, version, SHA512 and exact asset URL. This is not the official Zigbee2MQTT update repository. The first end-to-end online update from RC3 to build 144 is pending practical verification. Do not force an update if matching fails; collect the current OTA metadata. See [Zigbee2MQTT OTA guide](https://www.zigbee2mqtt.io/guide/usage/ota_updates.html).
 
 ## Optional device picture
 
-Set the per-device Icon option in Zigbee2MQTT to an image URL or a file under device_icons/ (relative to configuration.yaml). Example using the existing B3Z picture:
+Open the device in the Zigbee2MQTT frontend, select Settings (the device's own settings, not the global settings), locate Icon, enter the image URL and save. Alternatively set the per-device icon in configuration.yaml. A local image must be in device_icons/ next to configuration.yaml. Example using the existing B3Z picture:
 
 ```yaml
 devices:
@@ -65,4 +65,4 @@ Use a real IEEE address and merge with existing settings. You can also supply yo
 
 ## Troubleshooting
 
-If old switch entities remain, re-interview, reconfigure and remove obsolete MQTT discovery entities only after verifying the new cover. If the firmware identifier is stale, query Basic cluster and the OTA client's current metadata. If firmware does not start, do not repeatedly force flashing; use the qualified recovery plan. Do not clear faults without determining their cause.
+If old switch entities remain, re-interview, reconfigure and remove obsolete MQTT discovery entities only after verifying the new cover. If firmware does not start, do not repeatedly force flashing; use the qualified recovery plan. Do not clear faults without determining their cause.

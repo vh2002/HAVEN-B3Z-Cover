@@ -1,0 +1,42 @@
+name: Publish HAVEN 1.0.0 release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/haven-v144-publish.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the approved build is unchanged
+        run: |
+          git diff --exit-code 799bc00b966d9d49d93bcfcd60ab93a6c33b9a81 HEAD -- src experiments tests zigbee2mqtt Makefile uncrustify.cfg
+      - name: Verify draft release assets and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/480699658" > /tmp/release.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('/tmp/release.json'))
+          assert r['tag_name']=='v1.0.0' and r['draft']
+          assert r['target_commitish']=='799bc00b966d9d49d93bcfcd60ab93a6c33b9a81'
+          assets={x['name']:x['digest'] for x in r['assets']}
+          assert assets['HAVEN-B3Z-COVER-v1.0.0-STOCK.zigbee']=='sha256:c7d907b66e4045335ec5eb2107d9850632882f1508fbc444dcfa82a628064c87'
+          assert assets['HAVEN-B3Z-COVER-v1.0.0-UPDATE.zigbee']=='sha256:836ca8b179821455305234e4bdcea039fa673f5d46c421596af5d4c05ddfc93d'
+          assert assets['haven-ota-index.json']=='sha256:13b23bebacf20cc00d4f21eb21ddf4cdc49afbe71d92d5d6ecfd4e65471952d5'
+          assert assets['haven_b3z_cover.mjs']=='sha256:fc67ef494271be50332bc6371006044b683ae723bc8df8a9045478d1ff1f663d'
+          assert len(assets)==13
+          PY
+          mkdir /tmp/haven-docs
+          cp docs/HAVEN-B3Z-INSTALLATION.md /tmp/haven-docs/INSTALLATION.md
+          cp docs/HAVEN-B3Z-CHANGELOG.md /tmp/haven-docs/CHANGELOG.md
+          gh release upload v1.0.0 /tmp/haven-docs/INSTALLATION.md /tmp/haven-docs/CHANGELOG.md --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit v1.0.0 --draft=false --latest --notes-file /tmp/haven-docs/CHANGELOG.md --repo "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/480699658" --jq '{tag: .tag_name, draft: .draft, published_at: .published_at, url: .html_url}'

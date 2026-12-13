@@ -1,6 +1,6 @@
 # HAVEN B3Z Cover v1.0.0 (build 144)
 
-First stable-version software package, based on the v143 RC3 control code. Direct stock conversion and reference-and-target behavior reported successful by the project operator. CI for RC3: 16/16 success. Final build still requires a device smoke test and verification of stock conversion OTA metadata before publishing this draft.
+First stable-version software package, based on the v143 RC3 control code. Direct stock conversion and reference-and-target behavior reported successful by the project operator. CI for RC3: 16/16 success. Final build 144 passed all 16 CI workflows, including compilation and OTA packaging. Published for user-directed validation of the online OTA path; final-build hardware smoke testing is still pending.
 
 - Native Zigbee cover and Home Assistant support.
 - Separate opening/closing times, persistent settings, independently reversible inputs and outputs.

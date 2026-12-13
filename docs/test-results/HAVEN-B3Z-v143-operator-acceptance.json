@@ -90,12 +90,11 @@
     "permit_join_after_transfer": "required for correct recognition",
     "stock_display_version": "2.0.2",
     "new_model": "HAVEN-B3Z-COVER",
-    "post_conversion_display_version": 4294967295,
-    "post_conversion_display_firmware_id": "2.0.2"
+    "screenshot_timing": "Operator clarified that the screenshot showing stock ID and outer version was taken before the update completed, not an observed post-update version problem."
   },
   "limitations": [
     "No separate per-case RC3 test checklist supplied.",
-    "Current OTA client version after stock migration not independently read.",
+    "Live OTA metadata not independently captured; operator confirms completion.",
     "Independent electrical motor suitability not established.",
     "Final build 144 not device-tested."
   ]
