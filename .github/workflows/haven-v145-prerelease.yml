@@ -1,0 +1,57 @@
+name: Publish HAVEN v145 hotfix test prerelease
+on:
+  push:
+    branches: [fix/telink-timebase-v145]
+    paths:
+      - '.github/workflows/haven-v145-prerelease.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Confirm reviewed firmware and successful CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code 7cd7b3a10101f64475d19024058511c3ebe277a5 HEAD -- src experiments tests zigbee2mqtt Makefile uncrustify.cfg
+          for run in 49666717240 49666717222; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > /tmp/run.json
+            python3 -c 'import json; r=json.load(open("/tmp/run.json")); assert r["head_sha"]=="7cd7b3a10101f64475d19024058511c3ebe277a5" and r["status"]=="completed" and r["conclusion"]=="success"'
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: HAVEN-B3Z-v1.0.1-rc.1-build145-ISOLATED-TEST
+          run-id: 49666717240
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify and publish tested update only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          test "$(cat SOURCE-COMMIT)" = "7cd7b3a10101f64475d19024058511c3ebe277a5"
+          sha256sum -c SHA256SUMS
+          sha512sum -c SHA512SUMS
+          python3 - <<'PY'
+          import json,struct,hashlib
+          from pathlib import Path
+          name='HAVEN-B3Z-COVER-v1.0.1-rc.1-UPDATE-TEST.zigbee'
+          img=Path(name).read_bytes()
+          h=struct.unpack_from('<I5HIH32sI',img)
+          assert h[:8]==(0x0BEEF11E,0x100,56,0,4417,48000,145,2)
+          assert h[-1]==len(img)
+          metadata=[r for r in json.loads(Path('OTA-HEADERS.json').read_text()) if r['file']==name]
+          assert len(metadata)==1 and metadata[0]['sha256']==hashlib.sha256(img).hexdigest() and metadata[0]['payload_crc_valid']
+          Path('OTA-HEADERS.json').write_text(json.dumps(metadata,indent=2)+'\n')
+          PY
+          sha256sum HAVEN-B3Z-COVER-v1.0.1-rc.1-UPDATE-TEST.zigbee haven_b3z_cover.mjs > SHA256SUMS
+          sha512sum HAVEN-B3Z-COVER-v1.0.1-rc.1-UPDATE-TEST.zigbee > SHA512SUMS
+          cp ../docs/HAVEN-B3Z-v145-release-notes.md RELEASE-NOTES.md
+          gh release create v1.0.1-rc.1 --repo "$GITHUB_REPOSITORY" --target "7cd7b3a10101f64475d19024058511c3ebe277a5" --prerelease --latest=false --title "HAVEN B3Z Cover 1.0.1-rc.1 – Timer Hotfix Test" --notes-file RELEASE-NOTES.md HAVEN-B3Z-COVER-v1.0.1-rc.1-UPDATE-TEST.zigbee haven_b3z_cover.mjs OTA-HEADERS.json SHA256SUMS SHA512SUMS SOURCE-COMMIT LICENSE TEST-PROCEDURE.md RELEASE-NOTES.md
