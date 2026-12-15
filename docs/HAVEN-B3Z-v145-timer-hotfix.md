@@ -1,0 +1,7 @@
+# v1.0.1-rc.1 (build 145): timer rollover hotfix
+
+The released Telink HAL divided the 32-bit 16 MHz hardware timer by 16000 before subtraction. Every 268.435456 seconds the reported milliseconds reset to zero, which can falsely appear to be a huge elapsed interval in unsigned deadline math. The maintainer reports three identically configured shutters stopping together mid-travel with runtime and output faults. The supplied status-only log does not capture the fault instant, so this is a confirmed code defect and plausible incident cause, not proof of every field failure.
+
+Fix: accumulate unsigned raw tick deltas, keep fractional ticks, serialize against interrupts, and sample in the full GPIO cover main loop. The millisecond accumulator wraps naturally modulo 2^32. Assumes sampling at least once per hardware wrap; the always-powered router loop and existing watchdog provide regular execution. Limit change to the full GPIO cover profile. No changes to relay interlock, dead time, hard runtime bounds, settings, converter, or fault-latch policy.
+
+Host regression exercises actual HAL with fake raw ticks, many wraps, sub-ms precision, IRQ state, 32-bit millisecond rollover, three simultaneous simulated 19s movements, and genuine hard-limit faults. Before any release, run full CI and perform isolated no-load target tests across multiple real timer wraps, including STOP, reversal, reference-followup, and both command sources. Do not rely on this modified module alone for required egress. No automatic public OTA for this candidate.

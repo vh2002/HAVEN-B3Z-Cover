@@ -16,6 +16,9 @@
 
 #include "app.h"
 #include "hal/gpio.h"
+#ifdef HAVEN_B3Z_FULL_GPIO_CANDIDATE
+#include "hal/timer.h"
+#endif
 #include "hal/telink_zigbee_hal.h"
 #include "hal/zigbee.h"
 
@@ -91,6 +94,9 @@ int real_main(startup_state_e state) {
     drv_wd_start();
 
     while (1) {
+#ifdef HAVEN_B3Z_FULL_GPIO_CANDIDATE
+        (void)hal_millis();
+#endif
         drv_wd_clear();
         ev_main();
         drv_wd_clear();
