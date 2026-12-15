@@ -14,12 +14,12 @@ uint32_t hal_millis() {
     static uint32_t milliseconds;
     static uint32_t remainder;
 
-    unsigned char irq = irq_disable();
-    uint32_t now = clock_time();
-    uint32_t delta = now - previous_ticks;
+    unsigned char irq   = irq_disable();
+    uint32_t      now   = clock_time();
+    uint32_t      delta = now - previous_ticks;
     previous_ticks = now;
-    milliseconds += delta / CLOCK_16M_SYS_TIMER_CLK_1MS;
-    remainder += delta % CLOCK_16M_SYS_TIMER_CLK_1MS;
+    milliseconds  += delta / CLOCK_16M_SYS_TIMER_CLK_1MS;
+    remainder     += delta % CLOCK_16M_SYS_TIMER_CLK_1MS;
     if (remainder >= CLOCK_16M_SYS_TIMER_CLK_1MS) {
         remainder -= CLOCK_16M_SYS_TIMER_CLK_1MS;
         milliseconds++;
